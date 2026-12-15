@@ -3,10 +3,11 @@ const express = require("express");
 const session = require("express-session");
 const helmet = require("helmet");
 const crypto = require("crypto");
+const speakeasy = require("speakeasy");
 const path = require("path");
 const { Client, GatewayIntentBits, ChannelType, PermissionFlagsBits } = require("discord.js");
 
-const required = ["BOT_TOKEN","GUILD_ID","SESSION_SECRET","ADMIN_USERNAME","ADMIN_PASSWORD","ADMIN_ACCESS_KEY"];
+const required = ["BOT_TOKEN","GUILD_ID","SESSION_SECRET","ADMIN_USERNAME","ADMIN_PASSWORD","ADMIN_ACCESS_KEY","ADMIN_TOTP_SECRET"];
 const missing = required.filter(k => !process.env[k]);
 if (missing.length) console.warn("[CW] Missing environment variables:", missing.join(", "));
 
@@ -20,12 +21,14 @@ app.use(express.static(path.join(__dirname, "..", "public")));
 app.use(session({
   name: "cw.sid", secret: process.env.SESSION_SECRET || "development-only-change-this-secret",
   resave: false, saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 8 * 60 * 60 * 1000 }
+  rolling: true,
+  cookie: { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", maxAge: 30 * 60 * 1000 }
 }));
 
 const loginAttempts=new Map();
 function requireLogin(req,res,next){if(!req.session.portalAuthenticated)return res.status(401).json({error:"Your session has expired. Sign in again."});next();}
-async function requireStaff(req,res,next){
+async function requireCsrf(req,res,next){const supplied=String(req.get("x-cw-csrf-token")||"");const expected=String(req.session.csrfToken||"");if(!supplied||!expected||supplied.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return res.status(403).json({error:"Security check failed. Refresh the page and try again."});next();}
+function requireStaff(req,res,next){
  if(!req.session.portalAuthenticated)return res.status(401).json({error:"Sign in first."});
  try{
   if(!client.isReady())return res.status(503).json({error:"The CW builder bot is starting. Try again shortly."});
@@ -37,21 +40,23 @@ app.post("/auth/login",(req,res)=>{
  const ip=String(req.ip||req.socket.remoteAddress||"unknown"),now=Date.now();
  const attempts=(loginAttempts.get(ip)||[]).filter(t=>now-t<15*60*1000);
  if(attempts.length>=6){loginAttempts.set(ip,attempts);return res.status(429).json({error:"Too many attempts. Wait 15 minutes and try again."});}
- const username=String(req.body?.username||""),password=String(req.body?.password||""),accessKey=String(req.body?.accessKey||"");
+ const username=String(req.body?.username||""),password=String(req.body?.password||""),accessKey=String(req.body?.accessKey||""),authCode=String(req.body?.authCode||"").replace(/\s/g,"");
  const safeEqual=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&x.length>0&&crypto.timingSafeEqual(x,y)};
  const expectedUser=String(process.env.ADMIN_USERNAME||""),expectedPass=String(process.env.ADMIN_PASSWORD||""),expectedKey=String(process.env.ADMIN_ACCESS_KEY||"");
- if(!expectedUser||!expectedPass||!expectedKey)return res.status(503).json({error:"Portal security is not configured. Add ADMIN_USERNAME, ADMIN_PASSWORD and ADMIN_ACCESS_KEY in Render."});
- if(!safeEqual(username,expectedUser)||!safeEqual(password,expectedPass)||!safeEqual(accessKey,expectedKey)){
+ const totpSecret=String(process.env.ADMIN_TOTP_SECRET||"");
+ if(!expectedUser||!expectedPass||!expectedKey||!totpSecret)return res.status(503).json({error:"Portal security is not fully configured. Add all ADMIN credentials and ADMIN_TOTP_SECRET in Render."});
+ const validCode=/^\d{6}$/.test(authCode)&&speakeasy.totp.verify({secret:totpSecret,encoding:"base32",token:authCode,window:1});
+ if(!safeEqual(username,expectedUser)||!safeEqual(password,expectedPass)||!safeEqual(accessKey,expectedKey)||!validCode){
   attempts.push(now);loginAttempts.set(ip,attempts);return res.status(401).json({error:"Those login details or security key are incorrect."});
  }
  loginAttempts.delete(ip);
- req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session. Try again."});req.session.portalAuthenticated=true;req.session.save(err2=>{if(err2)return res.status(500).json({error:"Could not save login session. Try again."});res.json({ok:true});});});
+ req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session. Try again."});req.session.portalAuthenticated=true;req.session.csrfToken=crypto.randomBytes(32).toString("hex");req.session.createdAt=Date.now();req.session.save(err2=>{if(err2)return res.status(500).json({error:"Could not save login session. Try again."});res.json({ok:true});});});
 });
 app.get("/api/me",requireLogin,async(req,res)=>{
- try{if(!client.isReady())return res.json({authorised:false,guild:null});const guild=await client.guilds.fetch(guildId);res.json({authorised:true,guild:{name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount}});}
+ try{if(!client.isReady())return res.json({authorised:false,guild:null});const guild=await client.guilds.fetch(guildId);res.json({authorised:true,csrfToken:req.session.csrfToken,guild:{name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount}});}
  catch{res.json({authorised:false,guild:null});}
 });
-app.post("/auth/logout",(req,res)=>req.session.destroy(()=>res.json({ok:true})));
+app.post("/auth/logout",requireLogin,requireCsrf,(req,res)=>req.session.destroy(()=>res.json({ok:true})));
 app.get("/api/status",requireLogin,requireStaff,async(req,res)=>res.json({online:client.isReady(),guild:req.guild.name,memberCount:req.guild.memberCount,channels:req.guild.channels.cache.size,roles:req.guild.roles.cache.size}));
 app.get("/api/server",requireLogin,requireStaff,async(req,res)=>{
  try{
@@ -78,7 +83,7 @@ const templates={
  community:[["START HERE",["welcome","announcements","rules","introductions"]],["COMMUNITY",["general-chat","media","suggestions","polls"]],["VOICE",["General Voice","Events Voice"]],["STAFF",["staff-chat","staff-logs"]]],
  support:[["INFORMATION",["welcome","announcements","rules"]],["SUPPORT",["open-a-ticket","customer-chat","orders"]],["STAFF",["staff-chat","ticket-logs","order-logs"]]]
 };
-app.post("/api/build",requireLogin,requireStaff,async(req,res)=>{
+app.post("/api/build",requireLogin,requireCsrf,requireStaff,async(req,res)=>{
  const {categories,roles,confirmation}=req.body||{};
  if(confirmation!=="BUILD CW SERVER")return res.status(400).json({error:"Type BUILD CW SERVER to confirm."});
  if(!Array.isArray(categories)||categories.length<1||categories.length>25)return res.status(400).json({error:"Add between 1 and 25 categories."});
