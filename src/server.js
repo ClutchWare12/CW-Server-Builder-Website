@@ -3,11 +3,14 @@ const express = require("express");
 const session = require("express-session");
 const helmet = require("helmet");
 const crypto = require("crypto");
-const speakeasy = require("speakeasy");
+const bcrypt = require("bcryptjs");
+const { Pool } = require("pg");
+const PgSession = require("connect-pg-simple")(session);
+const { rateLimit } = require("express-rate-limit");
 const path = require("path");
 const { Client, GatewayIntentBits, ChannelType, PermissionFlagsBits } = require("discord.js");
 
-const required = ["BOT_TOKEN","GUILD_ID","SESSION_SECRET","ADMIN_USERNAME","ADMIN_PASSWORD","ADMIN_ACCESS_KEY","ADMIN_TOTP_SECRET"];
+const required = ["BOT_TOKEN","GUILD_ID","SESSION_SECRET","DATABASE_URL","OWNER_LICENSE_KEY"];
 const missing = required.filter(k => !process.env[k]);
 if (missing.length) console.warn("[CW] Missing environment variables:", missing.join(", "));
 
@@ -18,47 +21,47 @@ app.set("trust proxy", 1); // Render runs behind a proxy; required for secure se
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "100kb" }));
 app.use(express.static(path.join(__dirname, "..", "public")));
-app.use(session({
-  name: "cw.sid", secret: process.env.SESSION_SECRET || "development-only-change-this-secret",
-  resave: false, saveUninitialized: false,
-  rolling: true,
-  cookie: { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", maxAge: 30 * 60 * 1000 }
-}));
-
-const loginAttempts=new Map();
-function requireLogin(req,res,next){if(!req.session.portalAuthenticated)return res.status(401).json({error:"Your session has expired. Sign in again."});next();}
-async function requireCsrf(req,res,next){const supplied=String(req.get("x-cw-csrf-token")||"");const expected=String(req.session.csrfToken||"");if(!supplied||!expected||supplied.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return res.status(403).json({error:"Security check failed. Refresh the page and try again."});next();}
-async function requireStaff(req,res,next){
- if(!req.session.portalAuthenticated)return res.status(401).json({error:"Sign in first."});
- try{
-  if(!client.isReady())return res.status(503).json({error:"The CW builder bot is starting. Try again shortly."});
-  const guild=await client.guilds.fetch(guildId);
-  req.guild=guild;next();
- }catch(e){console.error("[CW SERVER]",e.message);return res.status(503).json({error:"The builder bot cannot access the configured server. Check GUILD_ID and make sure the bot has joined your server."});}
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL && !process.env.DATABASE_URL.includes("localhost") ? { rejectUnauthorized: false } : false });
+app.use(session({ store:new PgSession({pool,tableName:"cw_sessions",createTableIfMissing:true}), name:"cw.sid", secret:process.env.SESSION_SECRET||"development-only-change-this-secret", resave:false, saveUninitialized:false, rolling:true, cookie:{httpOnly:true,sameSite:"strict",secure:process.env.NODE_ENV==="production",maxAge:12*60*60*1000} }));
+const loginLimiter=rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many attempts. Wait 15 minutes and try again."}});
+const hash=v=>crypto.createHash("sha256").update(String(v)).digest("hex");
+function readDevice(req){const raw=String(req.headers.cookie||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("cw.device="));if(!raw)return"";try{return decodeURIComponent(raw.slice(10))}catch{return""}}
+function setDeviceCookie(res,token){res.cookie("cw.device",token,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"strict",path:"/",maxAge:365*24*60*60*1000})}
+async function initialiseDatabase(){
+ await pool.query(`CREATE TABLE IF NOT EXISTS cw_licenses(id BIGSERIAL PRIMARY KEY,key_hash TEXT UNIQUE NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),status TEXT NOT NULL DEFAULT 'active' CHECK(status IN('active','activated','revoked')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),activated_at TIMESTAMPTZ,created_by BIGINT,activated_by BIGINT,device_hash TEXT);
+ CREATE TABLE IF NOT EXISTS cw_users(id BIGSERIAL PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),license_id BIGINT UNIQUE REFERENCES cw_licenses(id),device_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());`);
+ const ownerKey=String(process.env.OWNER_LICENSE_KEY||"").trim();if(ownerKey)await pool.query("INSERT INTO cw_licenses(key_hash,role,status) VALUES($1,'owner','active') ON CONFLICT(key_hash) DO NOTHING",[hash(ownerKey)]);
 }
-app.post("/auth/login",(req,res)=>{
- const ip=String(req.ip||req.socket.remoteAddress||"unknown"),now=Date.now();
- const attempts=(loginAttempts.get(ip)||[]).filter(t=>now-t<15*60*1000);
- if(attempts.length>=6){loginAttempts.set(ip,attempts);return res.status(429).json({error:"Too many attempts. Wait 15 minutes and try again."});}
- const username=String(req.body?.username||""),password=String(req.body?.password||""),accessKey=String(req.body?.accessKey||""),authCode=String(req.body?.authCode||"").replace(/\s/g,"");
- const safeEqual=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&x.length>0&&crypto.timingSafeEqual(x,y)};
- const expectedUser=String(process.env.ADMIN_USERNAME||""),expectedPass=String(process.env.ADMIN_PASSWORD||""),expectedKey=String(process.env.ADMIN_ACCESS_KEY||"");
- const totpSecret=String(process.env.ADMIN_TOTP_SECRET||"");
- if(!expectedUser||!expectedPass||!expectedKey||!totpSecret)return res.status(503).json({error:"Portal security is not fully configured. Add all ADMIN credentials and ADMIN_TOTP_SECRET in Render."});
- const validCode=/^\d{6}$/.test(authCode)&&speakeasy.totp.verify({secret:totpSecret,encoding:"base32",token:authCode,window:1});
- if(!safeEqual(username,expectedUser)||!safeEqual(password,expectedPass)||!safeEqual(accessKey,expectedKey)||!validCode){
-  attempts.push(now);loginAttempts.set(ip,attempts);return res.status(401).json({error:"Those login details or security key are incorrect."});
- }
- loginAttempts.delete(ip);
- req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session. Try again."});req.session.portalAuthenticated=true;req.session.csrfToken=crypto.randomBytes(32).toString("hex");req.session.createdAt=Date.now();req.session.save(err2=>{if(err2)return res.status(500).json({error:"Could not save login session. Try again."});res.json({ok:true});});});
+function requireLogin(req,res,next){if(!req.session.user)return res.status(401).json({error:"Sign in first."});req.user=req.session.user;next()}
+function requireRole(...roles){return(req,res,next)=>{if(!req.session.user)return res.status(401).json({error:"Sign in first."});if(!roles.includes(req.session.user.role))return res.status(403).json({error:"Your licence does not allow this action."});req.user=req.session.user;next()}}
+async function requireCsrf(req,res,next){const a=String(req.get("x-cw-csrf-token")||""),b=String(req.session.csrfToken||"");if(!a||!b||a.length!==b.length||!crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b)))return res.status(403).json({error:"Security check failed. Refresh the page and try again."});next()}
+async function requireStaff(req,res,next){if(!req.session.user)return res.status(401).json({error:"Sign in first."});try{if(!client.isReady())return res.status(503).json({error:"The CW builder bot is starting. Try again shortly."});req.guild=await client.guilds.fetch(guildId);next()}catch(e){console.error("[CW SERVER]",e.message);res.status(503).json({error:"The builder bot cannot access the configured server. Check GUILD_ID and make sure the bot has joined your server."})}}
+app.post("/auth/activate",loginLimiter,async(req,res)=>{
+ const key=String(req.body?.licenseKey||"").trim().toUpperCase(),username=String(req.body?.username||"").trim(),password=String(req.body?.password||"");
+ if(!/^CW-(OWNER|ADMIN|MOD)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key))return res.status(400).json({error:"Enter a valid CW licence key."});
+ if(!/^[a-zA-Z0-9_.-]{3,24}$/.test(username))return res.status(400).json({error:"Username must be 3–24 characters and use letters, numbers, dots, underscores or hyphens."});
+ if(password.length<12||password.length>128)return res.status(400).json({error:"Password must be at least 12 characters."});
+ const token=crypto.randomBytes(32).toString("hex"),deviceHash=hash(token),db=await pool.connect();
+ try{await db.query("BEGIN");const q=await db.query("SELECT * FROM cw_licenses WHERE key_hash=$1 AND status='active' FOR UPDATE",[hash(key)]);if(!q.rowCount){await db.query("ROLLBACK");return res.status(400).json({error:"Licence is invalid, already activated or revoked."})}
+ const lic=q.rows[0],type=key.startsWith("CW-OWNER-")?"owner":key.startsWith("CW-ADMIN-")?"admin":"mod";if(lic.role!==type){await db.query("ROLLBACK");return res.status(400).json({error:"Licence type mismatch."})}
+ const passHash=await bcrypt.hash(password,12),created=await db.query("INSERT INTO cw_users(username,password_hash,role,license_id,device_hash) VALUES($1,$2,$3,$4,$5) RETURNING id,username,role",[username,passHash,lic.role,lic.id,deviceHash]);
+ await db.query("UPDATE cw_licenses SET status='activated',activated_at=NOW(),activated_by=$1,device_hash=$2 WHERE id=$3",[created.rows[0].id,deviceHash,lic.id]);await db.query("COMMIT");setDeviceCookie(res,token);
+ req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Account activated. Please sign in."});req.session.user=created.rows[0];req.session.csrfToken=crypto.randomBytes(32).toString("hex");req.session.save(e=>e?res.status(500).json({error:"Account activated. Please sign in."}):res.json({ok:true,role:lic.role}))});
+ }catch(e){await db.query("ROLLBACK");if(e.code==="23505")return res.status(409).json({error:"That username is already in use."});console.error("[CW ACTIVATE]",e);res.status(500).json({error:"Could not activate licence."})}finally{db.release()}
 });
-app.get("/api/me",requireLogin,async(req,res)=>{
- try{if(!client.isReady())return res.json({authorised:false,guild:null});const guild=await client.guilds.fetch(guildId);res.json({authorised:true,csrfToken:req.session.csrfToken,guild:{name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount}});}
- catch{res.json({authorised:false,guild:null});}
+app.post("/auth/login",loginLimiter,async(req,res)=>{
+ const username=String(req.body?.username||"").trim(),password=String(req.body?.password||""),token=readDevice(req);if(!token)return res.status(403).json({error:"This browser is not the device activated with your licence. Contact the Owner."});
+ try{const q=await pool.query("SELECT id,username,password_hash,role,device_hash FROM cw_users WHERE username=$1",[username]);if(!q.rowCount||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:"Username or password is incorrect."});const u=q.rows[0],a=Buffer.from(u.device_hash),b=Buffer.from(hash(token));if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return res.status(403).json({error:"This licence is locked to another device. Contact the Owner."});
+ const user={id:u.id,username:u.username,role:u.role};req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session."});req.session.user=user;req.session.csrfToken=crypto.randomBytes(32).toString("hex");req.session.save(e=>e?res.status(500).json({error:"Could not save your session."}):res.json({ok:true,role:u.role}))});
+ }catch(e){console.error("[CW LOGIN]",e);res.status(500).json({error:"Login service unavailable."})}
 });
+app.get("/api/me",requireLogin,async(req,res)=>{try{if(!client.isReady())return res.json({authorised:false,guild:null,csrfToken:req.session.csrfToken,user:req.user});const guild=await client.guilds.fetch(guildId);res.json({authorised:true,csrfToken:req.session.csrfToken,user:req.user,guild:{name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount}})}catch{res.json({authorised:false,guild:null,csrfToken:req.session.csrfToken,user:req.user})}});
 app.post("/auth/logout",requireLogin,requireCsrf,(req,res)=>req.session.destroy(()=>res.json({ok:true})));
-app.get("/api/status",requireLogin,requireStaff,async(req,res)=>res.json({online:client.isReady(),guild:req.guild.name,memberCount:req.guild.memberCount,channels:req.guild.channels.cache.size,roles:req.guild.roles.cache.size}));
-app.get("/api/server",requireLogin,requireStaff,async(req,res)=>{
+app.get("/api/licenses",requireLogin,requireRole("owner"),async(req,res)=>{const q=await pool.query("SELECT l.id,l.role,l.status,l.created_at,l.activated_at,u.username AS activated_username FROM cw_licenses l LEFT JOIN cw_users u ON u.id=l.activated_by ORDER BY l.created_at DESC LIMIT 100");res.json({licenses:q.rows})});
+app.post("/api/licenses",requireLogin,requireCsrf,requireRole("owner"),async(req,res)=>{const role=String(req.body?.role||"").toLowerCase();if(!["owner","admin","mod"].includes(role))return res.status(400).json({error:"Choose Owner, Admin or Moderator."});const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",part=()=>Array.from({length:4},()=>alphabet[crypto.randomInt(alphabet.length)]).join(""),key="CW-"+role.toUpperCase()+"-"+part()+"-"+part();try{await pool.query("INSERT INTO cw_licenses(key_hash,role,status,created_by) VALUES($1,$2,'active',$3)",[hash(key),role,req.user.id]);res.json({ok:true,key,role})}catch(e){console.error(e);res.status(500).json({error:"Could not create licence."})}});
+app.post("/api/licenses/:id/revoke",requireLogin,requireCsrf,requireRole("owner"),async(req,res)=>{const q=await pool.query("UPDATE cw_licenses SET status='revoked' WHERE id=$1 AND status<>'revoked' RETURNING id",[req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Licence not found."});res.json({ok:true})});
+app.get("/api/status",requireLogin,requireRole("owner","admin"),requireStaff,async(req,res)=>res.json({online:client.isReady(),guild:req.guild.name,memberCount:req.guild.memberCount,channels:req.guild.channels.cache.size,roles:req.guild.roles.cache.size}));
+app.get("/api/server",requireLogin,requireRole("owner","admin"),requireStaff,async(req,res)=>{
  try{
   const guild=req.guild;
   await guild.channels.fetch();
@@ -73,7 +76,7 @@ app.get("/api/server",requireLogin,requireStaff,async(req,res)=>{
   res.json({name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount,channelCount:guild.channels.cache.size,roleCount:roles.length,categories,uncategorised,roles,updatedAt:new Date().toISOString()});
  }catch(e){console.error("[CW SERVER VIEW]",e.message);res.status(500).json({error:"Could not load the live Discord server. Try refreshing."});}
 });
-app.get("/api/templates",requireLogin,requireStaff,(req,res)=>res.json([
+app.get("/api/templates",requireLogin,requireRole("owner","admin"),requireStaff,(req,res)=>res.json([
   {id:"gaming",name:"Gaming Community",description:"Voice lounges, game rooms, LFG and community essentials."},
   {id:"community",name:"Community",description:"Welcome, announcements, chat, events and voice spaces."},
   {id:"support",name:"Support & Store",description:"Tickets, customer support, orders and staff areas."}
@@ -83,7 +86,7 @@ const templates={
  community:[["START HERE",["welcome","announcements","rules","introductions"]],["COMMUNITY",["general-chat","media","suggestions","polls"]],["VOICE",["General Voice","Events Voice"]],["STAFF",["staff-chat","staff-logs"]]],
  support:[["INFORMATION",["welcome","announcements","rules"]],["SUPPORT",["open-a-ticket","customer-chat","orders"]],["STAFF",["staff-chat","ticket-logs","order-logs"]]]
 };
-app.post("/api/build",requireLogin,requireCsrf,requireStaff,async(req,res)=>{
+app.post("/api/build",requireLogin,requireCsrf,requireRole("owner","admin"),requireStaff,async(req,res)=>{
  const {categories,roles,confirmation}=req.body||{};
  if(confirmation!=="BUILD CW SERVER")return res.status(400).json({error:"Type BUILD CW SERVER to confirm."});
  if(!Array.isArray(categories)||categories.length<1||categories.length>25)return res.status(400).json({error:"Add between 1 and 25 categories."});
@@ -107,6 +110,6 @@ app.post("/api/build",requireLogin,requireCsrf,requireStaff,async(req,res)=>{
 });
 app.get("/health",(req,res)=>res.json({ok:true,bot:client.isReady()}));
 const port=process.env.PORT||3000;
-app.listen(port,()=>console.log("[CW] Server Builder dashboard listening on "+port));
+initialiseDatabase().then(()=>app.listen(port,()=>console.log("[CW] Server Builder dashboard listening on "+port))).catch(e=>{console.error("[CW] Database initialisation failed:",e);process.exit(1)});
 if(process.env.BOT_TOKEN){ client.once("ready",()=>console.log("[CW] Builder bot online as "+client.user.tag)); client.login(process.env.BOT_TOKEN).catch(e=>console.error("[CW] Bot login failed:",e.message)); }
 process.on("SIGTERM",()=>{client.destroy();process.exit(0);});
