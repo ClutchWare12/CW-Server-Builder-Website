@@ -32,8 +32,14 @@ function drawChannelChips(editor){
  values.forEach((value,index)=>{
   const chip=document.createElement("span");chip.className="channel-chip";
   const label=document.createElement("span");label.textContent=value;
+  chip.draggable=true;chip.title="Drag to reorder";
   const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Remove "+value;remove.setAttribute("aria-label","Remove "+value);
   remove.addEventListener("click",()=>{const next=hidden.value.split(",").map(x=>x.trim()).filter(Boolean);next.splice(index,1);hidden.value=next.join(", ");drawChannelChips(editor);refreshPreview()});
+  chip.addEventListener("dragstart",e=>{chip.classList.add("channel-dragging");e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(index))});
+  chip.addEventListener("dragend",()=>{chip.classList.remove("channel-dragging");wrap.querySelectorAll(".channel-chip").forEach(x=>x.classList.remove("channel-drop"))});
+  chip.addEventListener("dragover",e=>{if(wrap.querySelector(".channel-dragging")){e.preventDefault();chip.classList.add("channel-drop")}});
+  chip.addEventListener("dragleave",()=>chip.classList.remove("channel-drop"));
+  chip.addEventListener("drop",e=>{e.preventDefault();const from=Number(e.dataTransfer.getData("text/plain")),to=index;const list=hidden.value.split(",").map(x=>x.trim()).filter(Boolean);if(Number.isInteger(from)&&from>=0&&from<list.length&&from!==to){const moved=list.splice(from,1)[0];list.splice(to,0,moved);hidden.value=list.join(", ");drawChannelChips(editor);refreshPreview()}});
   chip.append(label,remove);wrap.appendChild(chip);
  });
 }
