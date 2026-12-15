@@ -76,6 +76,21 @@ app.get("/api/me",requireLogin,async(req,res)=>{
   } catch { res.json({user:req.session.user,authorised:false,guild:null}); }
 });
 app.get("/api/status",requireLogin,requireStaff,async(req,res)=>res.json({online:client.isReady(),guild:req.guild.name,memberCount:req.guild.memberCount,channels:req.guild.channels.cache.size,roles:req.guild.roles.cache.size}));
+app.get("/api/server",requireLogin,requireStaff,async(req,res)=>{
+ try{
+  const guild=req.guild;
+  await guild.channels.fetch();
+  await guild.roles.fetch();
+  const channels=[...guild.channels.cache.values()].filter(ch=>ch.type===ChannelType.GuildCategory||ch.parentId).sort((a,b)=>(a.parent?.position??a.position)-(b.parent?.position??b.position)||a.position-b.position);
+  const categories=[...guild.channels.cache.values()].filter(ch=>ch.type===ChannelType.GuildCategory).sort((a,b)=>a.position-b.position).map(cat=>({
+   id:cat.id,name:cat.name,position:cat.position,
+   channels:channels.filter(ch=>ch.parentId===cat.id).map(ch=>({id:ch.id,name:ch.name,type:ch.type===ChannelType.GuildVoice?"voice":ch.type===ChannelType.GuildForum?"forum":ch.type===ChannelType.GuildAnnouncement?"announcement":"text",position:ch.position}))
+  }));
+  const uncategorised=channels.filter(ch=>!ch.parentId&&ch.type!==ChannelType.GuildCategory).map(ch=>({id:ch.id,name:ch.name,type:ch.type===ChannelType.GuildVoice?"voice":ch.type===ChannelType.GuildForum?"forum":ch.type===ChannelType.GuildAnnouncement?"announcement":"text",position:ch.position}));
+  const roles=[...guild.roles.cache.values()].filter(r=>r.id!==guild.id).sort((a,b)=>b.position-a.position).map(r=>({id:r.id,name:r.name,color:r.hexColor,position:r.position,managed:r.managed,memberCount:r.members?.size??0}));
+  res.json({name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount,channelCount:guild.channels.cache.size,roleCount:roles.length,categories,uncategorised,roles,updatedAt:new Date().toISOString()});
+ }catch(e){console.error("[CW SERVER VIEW]",e.message);res.status(500).json({error:"Could not load the live Discord server. Try refreshing."});}
+});
 app.get("/api/templates",requireLogin,requireStaff,(req,res)=>res.json([
   {id:"gaming",name:"Gaming Community",description:"Voice lounges, game rooms, LFG and community essentials."},
   {id:"community",name:"Community",description:"Welcome, announcements, chat, events and voice spaces."},
