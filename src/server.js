@@ -6,13 +6,12 @@ const crypto = require("crypto");
 const path = require("path");
 const { Client, GatewayIntentBits, ChannelType, PermissionFlagsBits } = require("discord.js");
 
-const required = ["BOT_TOKEN","CLIENT_ID","DISCORD_CLIENT_SECRET","GUILD_ID","SESSION_SECRET","BASE_URL","ADMIN_USERNAME","ADMIN_PASSWORD","ADMIN_ACCESS_KEY"];
+const required = ["BOT_TOKEN","GUILD_ID","SESSION_SECRET","ADMIN_USERNAME","ADMIN_PASSWORD","ADMIN_ACCESS_KEY"];
 const missing = required.filter(k => !process.env[k]);
 if (missing.length) console.warn("[CW] Missing environment variables:", missing.join(", "));
 
 const app = express();
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
-const baseUrl = (process.env.BASE_URL || "").replace(/\/$/, "");
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 const guildId = process.env.GUILD_ID;
 app.set("trust proxy", 1); // Render runs behind a proxy; required for secure session cookies.
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -53,14 +52,6 @@ app.get("/api/me",requireLogin,async(req,res)=>{
  catch{res.json({authorised:false,guild:null});}
 });
 app.post("/auth/logout",(req,res)=>req.session.destroy(()=>res.json({ok:true})));
-app.get("/api/me",requireLogin,async(req,res)=>{
-  try {
-    const guild=await client.guilds.fetch(guildId);
-    const member=await guild.members.fetch(req.session.user.id);
-    const authorised=guild.ownerId===req.session.user.id || member.permissions.has(PermissionFlagsBits.Administrator);
-    res.json({user:req.session.user,authorised,guild:{name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount}});
-  } catch { res.json({user:req.session.user,authorised:false,guild:null}); }
-});
 app.get("/api/status",requireLogin,requireStaff,async(req,res)=>res.json({online:client.isReady(),guild:req.guild.name,memberCount:req.guild.memberCount,channels:req.guild.channels.cache.size,roles:req.guild.roles.cache.size}));
 app.get("/api/server",requireLogin,requireStaff,async(req,res)=>{
  try{
