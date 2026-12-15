@@ -32,7 +32,8 @@ async function initialiseDatabase(){
  await pool.query(`CREATE TABLE IF NOT EXISTS cw_licenses(id BIGSERIAL PRIMARY KEY,key_hash TEXT UNIQUE NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),status TEXT NOT NULL DEFAULT 'active' CHECK(status IN('active','activated','revoked')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),activated_at TIMESTAMPTZ,created_by BIGINT,activated_by BIGINT,device_hash TEXT);
  CREATE TABLE IF NOT EXISTS cw_users(id BIGSERIAL PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),license_id BIGINT UNIQUE REFERENCES cw_licenses(id),device_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
  CREATE TABLE IF NOT EXISTS cw_moderation_logs(id BIGSERIAL PRIMARY KEY,guild_id TEXT NOT NULL,target_id TEXT NOT NULL,target_tag TEXT,actor_id BIGINT,actor_username TEXT NOT NULL,action TEXT NOT NULL,reason TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());`);
- const seedKeys=[["OWNER_LICENSE_KEY","owner"],["ADMIN_LICENSE_KEY","admin"],["MOD_LICENSE_KEY","mod"]];
+ // Only the permanent Owner bootstrap key is read from Render. Admin and Moderator keys are generated inside the Owner Licence Centre.
+ const seedKeys=[["OWNER_LICENSE_KEY","owner"]];
  for(const [envName,role] of seedKeys){
   const key=String(process.env[envName]||"").trim().toUpperCase();
   if(!key)continue;
