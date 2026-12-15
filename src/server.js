@@ -28,7 +28,7 @@ app.use(session({
 const loginAttempts=new Map();
 function requireLogin(req,res,next){if(!req.session.portalAuthenticated)return res.status(401).json({error:"Your session has expired. Sign in again."});next();}
 async function requireCsrf(req,res,next){const supplied=String(req.get("x-cw-csrf-token")||"");const expected=String(req.session.csrfToken||"");if(!supplied||!expected||supplied.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return res.status(403).json({error:"Security check failed. Refresh the page and try again."});next();}
-function requireStaff(req,res,next){
+async function requireStaff(req,res,next){
  if(!req.session.portalAuthenticated)return res.status(401).json({error:"Sign in first."});
  try{
   if(!client.isReady())return res.status(503).json({error:"The CW builder bot is starting. Try again shortly."});
