@@ -22,4 +22,4 @@ Premium black-and-purple Discord server builder dashboard.
 See `.env.example`. Never commit your real `.env` file or share bot tokens.
 
 ## Important
-Set `GUILD_ID` to the target server and `ADMIN_ROLE_IDS` to the exact Discord role IDs allowed into the dashboard. The server owner is also allowed. This initial version builds channel/category layouts only; it does not create roles, delete channels, or change existing permissions. Add a persistent session store before using this for a larger production deployment.
+Set `GUILD_ID` to the target server. Access is granted to the server owner and members who have Discord's Administrator permission; no staff role ID variable is needed. This initial version builds channel/category layouts only; it does not create roles, delete channels, or change existing permissions. Add a persistent session store before using this for a larger production deployment.
