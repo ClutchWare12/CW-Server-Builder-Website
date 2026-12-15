@@ -38,7 +38,16 @@ async function requireStaff(req,res,next){
   } catch(e){ console.error("[CW auth]",e.message); return res.status(403).json({error:"You must be a member of the configured CW Discord server."}); }
 }
 
-app.post("/auth/login",(req,res)=>{\n  const username=String(req.body?.username||""); const password=String(req.body?.password||"");\n  const expectedUser=String(process.env.ADMIN_USERNAME||""); const expectedPass=String(process.env.ADMIN_PASSWORD||"");\n  const safeEqual=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)};\n  if(!expectedUser||!expectedPass) return res.status(503).json({error:"Portal login is not configured. Add ADMIN_USERNAME and ADMIN_PASSWORD in Render."});\n  if(!safeEqual(username,expectedUser)||!safeEqual(password,expectedPass)) return res.status(401).json({error:"Incorrect username or password."});\n  req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session. Try again."});req.session.portalAuthenticated=true;req.session.save(err2=>{if(err2)return res.status(500).json({error:"Could not save login session. Try again."});res.json({ok:true,next:"discord"});});});\n});\napp.get("/auth/discord", (req,res)=>{\n  if(!req.session.portalAuthenticated) return res.redirect("/");
+app.post("/auth/login",(req,res)=>{
+  const username=String(req.body?.username||""); const password=String(req.body?.password||"");
+  const expectedUser=String(process.env.ADMIN_USERNAME||""); const expectedPass=String(process.env.ADMIN_PASSWORD||"");
+  const safeEqual=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)};
+  if(!expectedUser||!expectedPass) return res.status(503).json({error:"Portal login is not configured. Add ADMIN_USERNAME and ADMIN_PASSWORD in Render."});
+  if(!safeEqual(username,expectedUser)||!safeEqual(password,expectedPass)) return res.status(401).json({error:"Incorrect username or password."});
+  req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session. Try again."});req.session.portalAuthenticated=true;req.session.save(err2=>{if(err2)return res.status(500).json({error:"Could not save login session. Try again."});res.json({ok:true,next:"discord"});});});
+});
+app.get("/auth/discord", (req,res)=>{
+  if(!req.session.portalAuthenticated) return res.redirect("/");
   if(!baseUrl) return res.status(500).send("Set BASE_URL in Render first.");
   const state=crypto.randomBytes(24).toString("hex"); req.session.oauthState=state;
   const params=new URLSearchParams({client_id:process.env.CLIENT_ID,redirect_uri:baseUrl+"/auth/discord/callback",response_type:"code",scope:"identify",state});
