@@ -78,23 +78,36 @@ const templates={
  support:[["INFORMATION",["welcome","announcements","rules"]],["SUPPORT",["open-a-ticket","customer-chat","orders"]],["STAFF",["staff-chat","ticket-logs","order-logs"]]]
 };
 app.post("/api/build",requireLogin,requireStaff,async(req,res)=>{
-  const {template,confirmation}=req.body||{};
-  if(!templates[template]) return res.status(400).json({error:"Choose a valid server template."});
+  const {categories,confirmation}=req.body||{};
   if(confirmation!=="BUILD CW SERVER") return res.status(400).json({error:"Type BUILD CW SERVER to confirm."});
+  if(!Array.isArray(categories)||categories.length<1||categories.length>25) return res.status(400).json({error:"Add between 1 and 25 categories."});
+  const clean=[];
+  for(const item of categories){
+    const name=String(item?.name||"").trim();
+    const textChannels=Array.isArray(item?.textChannels)?item.textChannels:[];
+    const voiceChannels=Array.isArray(item?.voiceChannels)?item.voiceChannels:[];
+    if(!name||name.length>90) return res.status(400).json({error:"Each category needs a name under 90 characters."});
+    if(textChannels.length+voiceChannels.length<1) return res.status(400).json({error:"Each category needs at least one channel."});
+    if(textChannels.length+voiceChannels.length>50) return res.status(400).json({error:"Each category can have at most 50 channels."});
+    const valid=(v)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=100;
+    if(!textChannels.every(valid)||!voiceChannels.every(valid)) return res.status(400).json({error:"Channel names must be between 1 and 100 characters."});
+    clean.push({name,textChannels:textChannels.map(x=>x.trim()),voiceChannels:voiceChannels.map(x=>x.trim())});
+  }
   try {
     const created=[];
-    for(const [categoryName,channels] of templates[template]){
-      let category=req.guild.channels.cache.find(c=>c.type===ChannelType.GuildCategory && c.name.toLowerCase()===categoryName.toLowerCase());
-      if(!category){ category=await req.guild.channels.create({name:categoryName,type:ChannelType.GuildCategory}); created.push("Category: "+categoryName); }
-      for(const channelName of channels){
-        const type=channelName.toLowerCase().includes("voice")||channelName.toLowerCase().includes("lounge")||channelName.toLowerCase().includes("squad")?ChannelType.GuildVoice:ChannelType.GuildText;
-        const exists=req.guild.channels.cache.find(c=>c.parentId===category.id && c.name.toLowerCase()===channelName.toLowerCase());
-        if(!exists){ await req.guild.channels.create({name:channelName,type,parent:category.id}); created.push(channelName); }
+    for(const item of clean){
+      let category=req.guild.channels.cache.find(c=>c.type===ChannelType.GuildCategory&&c.name.toLowerCase()===item.name.toLowerCase());
+      if(!category){category=await req.guild.channels.create({name:item.name,type:ChannelType.GuildCategory});created.push("Category: "+item.name);}
+      for(const [names,type] of [[item.textChannels,ChannelType.GuildText],[item.voiceChannels,ChannelType.GuildVoice]]){
+        for(const channelName of names){
+          const exists=req.guild.channels.cache.find(c=>c.parentId===category.id&&c.name.toLowerCase()===channelName.toLowerCase());
+          if(!exists){await req.guild.channels.create({name:channelName,type,parent:category.id});created.push(channelName);}
+        }
       }
     }
-    console.log("[CW BUILD]",req.session.user.id,template,created);
-    res.json({ok:true,created, message:created.length? "Server layout created successfully. Existing channels were left untouched.":"Everything in this template already exists."});
-  } catch(e){ console.error("[CW BUILD]",e); res.status(500).json({error:"Discord could not finish the setup. Check the bot's Manage Channels permission and role position."}); }
+    console.log("[CW BUILD]",req.session.user.id,clean,created);
+    res.json({ok:true,created,message:created.length?"Your custom server layout was created. Existing channels were left untouched.":"All requested categories and channels already exist."});
+  }catch(e){console.error("[CW BUILD]",e);res.status(500).json({error:"Discord could not finish the setup. Check that the bot has Manage Channels permission and its role is high enough."});}
 });
 app.get("/health",(req,res)=>res.json({ok:true,bot:client.isReady()}));
 const port=process.env.PORT||3000;
