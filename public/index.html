@@ -30,21 +30,20 @@
 <div class="panel-top"><span class="panel-label">CLUTCHWARE / BUILDER GATE</span><span class="secure">● SYSTEM SECURE</span></div>
 <div class="auth-icon">CW</div>
 <h2>Your build starts here.</h2>
-<p>Sign in to the private CW portal, then connect Discord so we can confirm your server administrator access.</p>
+<p>Use your private portal credentials and security key to unlock the builder.</p>
 <form id="loginForm" class="portal-login">
 <label for="portalUsername">USERNAME</label><input id="portalUsername" name="username" autocomplete="username" placeholder="Enter your username" required>
-<label for="portalPassword">PASSWORD</label><input id="portalPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
-<button class="button primary" type="submit"><span>✦</span> SIGN IN TO BUILDER <span>→</span></button>
+<label for="portalPassword">PASSWORD</label><input id="portalPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><label for="portalAccessKey">SECURITY KEY</label><input id="portalAccessKey" name="accessKey" type="password" autocomplete="off" placeholder="Enter your private security key" required>
+<button class="button primary" type="submit"><span>✦</span> UNLOCK BUILDER <span>→</span></button>
 <div id="loginError" class="error" role="alert"></div>
 </form>
-<div id="discordStep" class="discord-step hidden"><div class="divider"></div><p>Portal sign-in complete. Connect Discord to verify your CW server permissions.</p><a class="button primary" href="/auth/discord"><span>◈</span> CONNECT DISCORD <span>↗</span></a></div>
-<div class="steps"><div class="step"><i>01</i><span>Sign in to your private CW portal</span></div><div class="step"><i>02</i><span>Connect your Discord administrator account</span></div><div class="step"><i>03</i><span>Build your server your way</span></div></div>
-<div class="divider"></div><p class="panel-note">Private access only · Discord permissions are checked before building.</p>
+<div class="steps"><div class="step"><i>01</i><span>Enter your private username and password</span></div><div class="step"><i>02</i><span>Confirm your separate security key</span></div><div class="step"><i>03</i><span>Open your protected server workshop</span></div></div>
+<div class="divider"></div><p class="panel-note">Private portal access · Three-part login · Protected session.</p>
 </section>
 </main>
 <section id="dashboard" class="dashboard hidden">
-<div class="dashboard-heading"><div><div class="kicker">CONTROL CENTRE / LIVE STATUS</div><h2>Your server <em>workshop.</em></h2><p class="lead">Everything you need to organise and customise your ClutchWare Discord server.</p></div><div id="guildPill" class="nav-tag guild-pill">Connecting to Discord…</div></div>
-<div id="denied" class="notice hidden">Your Discord account is not authorised to use this dashboard. Ask a CW server owner or administrator for access.</div>
+<div class="dashboard-heading"><div><div class="kicker">CONTROL CENTRE / LIVE STATUS</div><h2>Your server <em>workshop.</em></h2><p class="lead">Everything you need to organise and customise your ClutchWare Discord server.</p></div><div id="guildPill" class="nav-tag guild-pill">Connecting to your server…</div></div>
+<div id="denied" class="notice hidden">The builder bot cannot access the configured server. Check the bot connection and server ID in Render.</div>
 <div class="stats">
 <article class="stat"><span>BOT STATUS</span><strong id="botStatus">—</strong><small>Builder connection</small></article>
 <article class="stat"><span>SERVER MEMBERS</span><strong id="members">—</strong><small>Community size</small></article>
@@ -52,7 +51,7 @@
 <article class="stat"><span>ROLES</span><strong id="roles">—</strong><small>Server permissions</small></article>
 </div>
 <div class="live-server-card">
- <div class="live-server-heading"><div><span class="panel-label">CONNECTED DISCORD SERVER</span><h2>Live server <em>overview.</em></h2><p>Real channels and roles loaded directly from your Discord server.</p></div><button id="refreshServer" class="button subtle small-button" type="button">↻ Refresh server</button></div>
+ <div class="live-server-heading"><div><span class="panel-label">CONNECTED DISCORD SERVER</span><h2>Live server <em>overview.</em></h2><p>Your bot-connected server structure, refreshed from Discord.</p></div><button id="refreshServer" class="button subtle small-button" type="button">↻ Refresh server</button></div>
  <div id="liveServerStatus" class="live-server-status">Waiting for server data…</div>
  <div class="live-server-grid"><div class="live-server-channels"><div class="live-subhead">SERVER CHANNELS <span id="liveChannelCount">—</span></div><div id="liveServerTree" class="live-server-tree"></div></div><div class="live-server-roles"><div class="live-subhead">SERVER ROLES <span id="liveRoleCount">—</span></div><div id="liveRoleList" class="live-role-list"></div></div></div>
 </div>
