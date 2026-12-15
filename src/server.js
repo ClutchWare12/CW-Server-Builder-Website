@@ -61,6 +61,20 @@ app.post("/auth/activate",loginLimiter,async(req,res)=>{
  req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Account activated. Please sign in."});req.session.user={id:created.rows[0].id,username:created.rows[0].username,role:created.rows[0].role,licenseId:created.rows[0].license_id};req.session.csrfToken=crypto.randomBytes(32).toString("hex");req.session.save(e=>e?res.status(500).json({error:"Account activated. Please sign in."}):res.json({ok:true,role:lic.role}))});
  }catch(e){await db.query("ROLLBACK");if(e.code==="23505")return res.status(409).json({error:"That username is already in use."});console.error("[CW ACTIVATE]",e);res.status(500).json({error:"Could not activate licence."})}finally{db.release()}
 });
+app.post("/auth/device-recover",loginLimiter,async(req,res)=>{
+ const secret=String(req.body?.recoverySecret||""),username=String(req.body?.username||"").trim(),password=String(req.body?.password||"");
+ const configured=String(process.env.DEVICE_RECOVERY_SECRET||"");
+ if(!configured||secret.length!==configured.length||!crypto.timingSafeEqual(Buffer.from(secret),Buffer.from(configured)))return res.status(403).json({error:"Device recovery is not authorised. Check the recovery secret."});
+ try{
+  const q=await pool.query("SELECT id,username,password_hash,role,license_id FROM cw_users WHERE username=$1",[username]);
+  if(!q.rowCount||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:"Username or password is incorrect."});
+  const u=q.rows[0],token=crypto.randomBytes(32).toString("hex"),deviceHash=hash(token);
+  await pool.query("UPDATE cw_users SET device_hash=$1 WHERE id=$2",[deviceHash,u.id]);
+  await pool.query("UPDATE cw_licenses SET device_hash=$1 WHERE id=$2",[deviceHash,u.license_id]);
+  setDeviceCookie(res,token,u.username);
+  req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Device reset completed. Please sign in again."});req.session.user={id:u.id,username:u.username,role:u.role,licenseId:u.license_id};req.session.csrfToken=crypto.randomBytes(32).toString("hex");req.session.save(e=>e?res.status(500).json({error:"Device reset completed. Please sign in again."}):res.json({ok:true,role:u.role,message:"Device binding reset for this account."}));});
+ }catch(e){console.error("[CW DEVICE RECOVERY]",e);res.status(500).json({error:"Could not reset device binding."})}
+});
 app.post("/auth/login",loginLimiter,async(req,res)=>{
  const username=String(req.body?.username||"").trim(),password=String(req.body?.password||"");
  try{const q=await pool.query("SELECT id,username,password_hash,role,device_hash,license_id FROM cw_users WHERE username=$1",[username]);if(!q.rowCount||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:"Username or password is incorrect."});const u=q.rows[0],token=readDevice(req,username);if(!token)return res.status(403).json({error:"This browser is not the device activated with your licence. Use the device recovery process."});const a=Buffer.from(u.device_hash),b=Buffer.from(hash(token));if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return res.status(403).json({error:"This licence is locked to another device. Contact the Owner."});const user={id:u.id,username:u.username,role:u.role,licenseId:u.license_id};req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session."});req.session.user=user;req.session.csrfToken=crypto.randomBytes(32).toString("hex");req.session.save(e=>e?res.status(500).json({error:"Could not save your session."}):res.json({ok:true,role:u.role}))});
