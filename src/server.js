@@ -42,7 +42,7 @@ async function initialiseDatabase(){
    console.warn("[CW] "+envName+" has an invalid licence key format.");
    continue;
   }
-  await pool.query("INSERT INTO cw_licenses(key_hash,role,status) VALUES($1,$2,$3) ON CONFLICT(key_hash) DO NOTHING",[hash(key),role,"active"]);
+  await pool.query("INSERT INTO cw_licenses(key_hash,role,status) VALUES($1,$2,$3) ON CONFLICT(key_hash) DO UPDATE SET status=CASE WHEN cw_licenses.activated_by IS NOT NULL THEN 'activated' ELSE 'active' END WHERE cw_licenses.role='owner' AND cw_licenses.status='revoked'",[hash(key),role,"active"]);
  }
 }
 async function requireLogin(req,res,next){if(!req.session.user)return res.status(401).json({error:"Sign in first."});try{const check=await pool.query("SELECT status FROM cw_licenses WHERE id=$1",[req.session.user.licenseId]);if(!check.rowCount||check.rows[0].status!=="activated"){req.session.destroy(()=>{});return res.status(403).json({error:"Your licence has been revoked. Contact the Owner."})}req.user=req.session.user;next()}catch(e){console.error("[CW SESSION CHECK]",e);res.status(503).json({error:"Could not verify licence status."})}}
