@@ -6,7 +6,7 @@
 <title>ClutchWare — Server Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=20261215-approved-v2">
+<link rel="stylesheet" href="/style.css?v=20261215-live-side">
 </head>
 <body>
 <div class="ambient"></div>
@@ -61,11 +61,7 @@
    <article class="stat-card"><span>CHANNELS</span><strong id="channels">—</strong><small>Server structure</small></article>
    <article class="stat-card"><span>ROLES</span><strong id="roles">—</strong><small>Server roles</small></article>
   </section>
-  <section id="live-server" class="panel live-panel">
-   <div class="panel-heading"><div><span class="eyebrow">DISCORD / LIVE DATA</span><h2>Your server <em>right now.</em></h2><p>Real channels and roles loaded from your connected Discord server.</p></div><button id="refreshServer" class="btn btn-secondary">↻ Refresh</button></div>
-   <div id="liveServerStatus" class="live-status">Waiting for Discord data…</div>
-   <div class="live-grid"><div><div class="subheading">CHANNEL STRUCTURE <span id="liveChannelCount">—</span></div><div id="liveServerTree" class="server-tree"></div></div><div><div class="subheading">ROLE LIST <span id="liveRoleCount">—</span></div><div id="liveRoleList" class="role-list"></div></div></div>
-  </section>
+
   <section id="licenseCentre" class="panel hidden"><div class="panel-heading"><div><span class="eyebrow">OWNER / ACCESS CONTROL</span><h2>Licence <em>centre.</em></h2><p>Create role-specific access licences and revoke unused or compromised keys.</p></div></div>
    <div class="license-create"><label for="newLicenseRole">LICENCE ROLE</label><select id="newLicenseRole"><option value="founder">Founder</option><option value="cofounder">Co-Founder</option><option value="admin">Admin</option><option value="mod">Moderator</option><option value="owner">Owner</option></select><button id="createLicense" class="btn btn-primary">Generate licence</button></div>
    <div id="newLicenseResult" class="license-result hidden"></div><div id="licenseList" class="license-list">Loading licences…</div>
@@ -75,6 +71,7 @@
    <div class="mod-layout"><form id="modForm" class="mod-form"><label for="modTarget">DISCORD USER ID</label><input id="modTarget" inputmode="numeric" placeholder="Paste the member Discord ID" required><label for="modAction">ACTION</label><select id="modAction"><option value="warn">Warn — record a warning</option><option value="timeout">Timeout</option><option value="kick">Kick</option><option value="ban">Ban</option></select><div id="durationWrap" class="hidden"><label for="modDuration">TIMEOUT DURATION</label><select id="modDuration"><option value="10">10 minutes</option><option value="60">1 hour</option><option value="360">6 hours</option><option value="1440">24 hours</option><option value="10080">7 days</option><option value="40320">28 days</option></select></div><label for="modReason">REASON</label><textarea id="modReason" rows="3" maxlength="500" placeholder="Reason for this action…"></textarea><button class="btn btn-primary full" type="submit">Apply moderation action →</button><div id="modResult" class="error" role="status"></div><small>Discord permissions and role hierarchy are checked by the bot before actions are applied.</small></form>
    <div class="mod-log-wrap"><div class="subheading">RECENT MODERATION LOG <button id="refreshMod" class="btn btn-secondary btn-small" type="button">↻ Refresh</button></div><div id="modLog" class="mod-log">Loading moderation history…</div></div></div>
   </section>
+  <div class="studio-live-layout">
   <section id="builder" class="panel builder-panel">
    <div class="panel-heading"><div><h2>Design Studio / <em>Blueprint</em></h2><p>Choose a starting layout, customise roles and arrange your channels before applying changes.</p></div><span class="draft-pill">DRAFT MODE</span></div>
    <div class="builder-columns">
@@ -103,6 +100,12 @@
    <div class="build-footer"><div><strong>Blueprint ready</strong><small>Existing unrelated channels are not deleted.</small></div><button id="build" class="btn btn-primary">Apply to Discord <span>→</span></button></div>
    <div id="result" class="result hidden" role="status"></div>
   </section>
+  <section id="live-server" class="panel live-panel">
+   <div class="panel-heading"><div><span class="eyebrow">DISCORD / LIVE DATA</span><h2>Your server <em>right now.</em></h2><p>Real channels and roles loaded from your connected Discord server.</p></div><button id="refreshServer" class="btn btn-secondary">↻ Refresh</button></div>
+   <div id="liveServerStatus" class="live-status">Waiting for Discord data…</div>
+   <div class="live-grid"><div><div class="subheading">CHANNEL STRUCTURE <span id="liveChannelCount">—</span></div><div id="liveServerTree" class="server-tree"></div></div><div><div class="subheading">ROLE LIST <span id="liveRoleCount">—</span></div><div id="liveRoleList" class="role-list"></div></div></div>
+  </section>
+  </div>
   <footer>CLUTCHWARE <span>SERVER CONTROL CENTRE</span></footer>
  </div>
 </section>
