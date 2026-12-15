@@ -14,6 +14,7 @@ const app = express();
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 const baseUrl = (process.env.BASE_URL || "").replace(/\/$/, "");
 const guildId = process.env.GUILD_ID;
+app.set("trust proxy", 1); // Render runs behind a proxy; required for secure session cookies.
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "100kb" }));
 app.use(express.static(path.join(__dirname, "..", "public")));
