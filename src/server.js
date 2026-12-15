@@ -6,7 +6,7 @@ const crypto = require("crypto");
 const path = require("path");
 const { Client, GatewayIntentBits, ChannelType, PermissionFlagsBits } = require("discord.js");
 
-const required = ["BOT_TOKEN","CLIENT_ID","DISCORD_CLIENT_SECRET","GUILD_ID","SESSION_SECRET","BASE_URL"];
+const required = ["BOT_TOKEN","CLIENT_ID","DISCORD_CLIENT_SECRET","GUILD_ID","SESSION_SECRET","BASE_URL","ADMIN_USERNAME","ADMIN_PASSWORD"];
 const missing = required.filter(k => !process.env[k]);
 if (missing.length) console.warn("[CW] Missing environment variables:", missing.join(", "));
 
@@ -24,7 +24,7 @@ app.use(session({
   cookie: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 8 * 60 * 60 * 1000 }
 }));
 
-function requireLogin(req,res,next){ if(!req.session.user) return res.status(401).json({error:"Please sign in with Discord first."}); next(); }
+function requireLogin(req,res,next){ if(!req.session.portalAuthenticated || !req.session.user) return res.status(401).json({error:"Sign in with your portal username/password and connect Discord."}); next(); }
 async function requireStaff(req,res,next){
   if(!req.session.user) return res.status(401).json({error:"Sign in first."});
   try {
@@ -38,7 +38,7 @@ async function requireStaff(req,res,next){
   } catch(e){ console.error("[CW auth]",e.message); return res.status(403).json({error:"You must be a member of the configured CW Discord server."}); }
 }
 
-app.get("/auth/discord", (req,res)=>{
+app.post("/auth/login",(req,res)=>{\n  const username=String(req.body?.username||""); const password=String(req.body?.password||"");\n  const expectedUser=String(process.env.ADMIN_USERNAME||""); const expectedPass=String(process.env.ADMIN_PASSWORD||"");\n  const safeEqual=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)};\n  if(!expectedUser||!expectedPass) return res.status(503).json({error:"Portal login is not configured. Add ADMIN_USERNAME and ADMIN_PASSWORD in Render."});\n  if(!safeEqual(username,expectedUser)||!safeEqual(password,expectedPass)) return res.status(401).json({error:"Incorrect username or password."});\n  req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session. Try again."});req.session.portalAuthenticated=true;req.session.save(err2=>{if(err2)return res.status(500).json({error:"Could not save login session. Try again."});res.json({ok:true,next:"discord"});});});\n});\napp.get("/auth/discord", (req,res)=>{\n  if(!req.session.portalAuthenticated) return res.redirect("/");
   if(!baseUrl) return res.status(500).send("Set BASE_URL in Render first.");
   const state=crypto.randomBytes(24).toString("hex"); req.session.oauthState=state;
   const params=new URLSearchParams({client_id:process.env.CLIENT_ID,redirect_uri:baseUrl+"/auth/discord/callback",response_type:"code",scope:"identify",state});
