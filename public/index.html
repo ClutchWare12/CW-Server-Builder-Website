@@ -1,18 +1,75 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090711"><title>ClutchWare | Server Builder</title><link rel="stylesheet" href="/style.css"></head>
-<body><div class="glow glow-one"></div><div class="glow glow-two"></div><header class="topbar"><a class="brand" href="/"><span class="brand-mark">CW</span><span>CLUTCH<span class="purple">WARE</span><small>SERVER BUILDER</small></span></a><div class="top-actions"><span class="status"><i></i> BUILDER PORTAL</span><button id="logout" class="button subtle hidden">Log out</button></div></header>
-<main><section class="hero"><div class="eyebrow"><span></span> THE ULTIMATE SERVER CONTROL CENTRE</div><h1>Build your server.<br><span>Your way.</span></h1><p class="intro">Create a cleaner, stronger Discord community with the ClutchWare Server Builder. Choose a layout and let the bot handle the setup.</p><div id="loginPanel" class="login-panel"><form id="loginForm" class="portal-login"><label for="portalUsername">USERNAME</label><input id="portalUsername" name="username" autocomplete="username" placeholder="Enter your username" required><label for="portalPassword">PASSWORD</label><input id="portalPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="button primary" type="submit">Sign in <b>→</b></button><div id="loginError" class="error"></div></form><div id="discordStep" class="discord-step hidden"><p>Step 1 complete. Now connect your Discord account to verify CW server administrator access.</p><a class="button primary" href="/auth/discord">Connect Discord <b>↗</b></a></div><p>Private CW control panel · Authorised access only</p></div></section>
-<section id="dashboard" class="hidden"><div class="section-head"><div><div class="eyebrow">CONTROL PANEL</div><h2>Dashboard</h2></div><div id="guildPill" class="guild-pill">Connecting to Discord…</div></div><div id="denied" class="notice hidden">Your Discord account is not authorised to use this dashboard. Ask a CW administrator for access.</div>
-<div class="stats"><article class="stat"><span>BOT STATUS</span><strong id="botStatus">—</strong></article><article class="stat"><span>SERVER MEMBERS</span><strong id="members">—</strong></article><article class="stat"><span>CHANNELS</span><strong id="channels">—</strong></article><article class="stat"><span>ROLES</span><strong id="roles">—</strong></article></div>
-<div class="builder-card"><div class="card-top"><div><div class="eyebrow">QUICK SETUP</div><h2>Choose your server layout</h2><p>Choose a starting point, then customise the roles, categories and channels below.</p></div><div class="spark">✦</div></div><div class="template-picks">
-<button class="pick active" data-preset="gaming" type="button">🎮 Gaming setup</button>
-<button class="pick" data-preset="community" type="button">✦ Community setup</button>
-<button class="pick" data-preset="support" type="button">◈ Support & store</button>
-<button class="pick" data-preset="blank" type="button">＋ Start from scratch</button>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08060f">
+<meta name="description" content="The official ClutchWare Discord server builder control centre.">
+<title>ClutchWare | Server Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="embers" aria-hidden="true">
+<i style="--x:7%;--s:3px;--d:9s;--delay:0s;--drift:18px"></i><i style="--x:44%;--s:5px;--d:11s;--delay:-3s;--drift:-31px"></i><i style="--x:81%;--s:7px;--d:13s;--delay:-6s;--drift:44px"></i><i style="--x:18%;--s:9px;--d:15s;--delay:-9s;--drift:-57px"></i><i style="--x:55%;--s:3px;--d:17s;--delay:-12s;--drift:70px"></i><i style="--x:92%;--s:5px;--d:19s;--delay:-15s;--drift:-18px"></i><i style="--x:29%;--s:7px;--d:9s;--delay:-1s;--drift:31px"></i><i style="--x:66%;--s:9px;--d:11s;--delay:-4s;--drift:-44px"></i><i style="--x:3%;--s:3px;--d:13s;--delay:-7s;--drift:57px"></i><i style="--x:40%;--s:5px;--d:15s;--delay:-10s;--drift:-70px"></i><i style="--x:77%;--s:7px;--d:17s;--delay:-13s;--drift:18px"></i><i style="--x:14%;--s:9px;--d:19s;--delay:-16s;--drift:-31px"></i><i style="--x:51%;--s:3px;--d:9s;--delay:-2s;--drift:44px"></i><i style="--x:88%;--s:5px;--d:11s;--delay:-5s;--drift:-57px"></i><i style="--x:25%;--s:7px;--d:13s;--delay:-8s;--drift:70px"></i><i style="--x:62%;--s:9px;--d:15s;--delay:-11s;--drift:-18px"></i><i style="--x:99%;--s:3px;--d:17s;--delay:-14s;--drift:31px"></i><i style="--x:36%;--s:5px;--d:19s;--delay:0s;--drift:-44px"></i>
 </div>
-
-<div class="builder-section"><div class="section-title"><span class="step">01</span><div><h3>Roles</h3><p>Create the roles your server needs and choose their colours.</p></div><button id="addRole" class="button subtle" type="button">＋ Add role</button></div><div id="roleEditor" class="role-editor"></div></div><div class="builder-section"><div class="section-title"><span class="step">02</span><div><h3>Categories & channels</h3><p>Group channels into sections. Set which roles can view each category.</p></div><button id="addCategory" class="button subtle" type="button">＋ Add category</button></div><div id="categoryEditor" class="category-editor"></div></div>
-<div class="preview"><div><span class="eyebrow">YOUR BUILD</span><p id="previewText">Your custom server layout.</p></div><span class="preview-tag">SAFE MODE · NO DELETIONS</span></div>
-<button id="build" class="button primary build">Build my server <b>→</b></button><div id="result" class="result hidden"></div></div>
-<div class="footnote">ClutchWare Builder · Changes are performed by your Discord bot. Review the preview before confirming.</div></section></main>
-<div id="confirmModal" class="modal hidden"><div class="modal-box"><button id="closeModal" class="close">×</button><div class="eyebrow">FINAL CONFIRMATION</div><h2>Ready to build?</h2><p>This will create missing roles, categories and channels, and configure category access. It will not delete anything or assign roles to members.</p><label for="confirmText">Type <b>BUILD CW SERVER</b> to continue</label><input id="confirmText" placeholder="BUILD CW SERVER" autocomplete="off"><button id="confirmBuild" class="button primary build">Confirm and build</button><div id="modalError" class="error"></div></div></div><script src="/app.js"></script></body></html>
+<div class="site">
+<header class="nav">
+<a class="brand" href="/"><span class="logo">CW</span><span>CLUTCHWARE<small>SERVER BUILDER</small></span></a>
+<div class="nav-right"><span class="nav-tag">● BUILDER PORTAL</span><button id="logout" class="button subtle hidden" type="button">Log out ↗</button></div>
+</header>
+<main class="landing" id="landing">
+<section class="copy">
+<div class="kicker">THE OFFICIAL CLUTCHWARE CONTROL CENTRE</div>
+<h1>BUILD THE<br>CLUTCHWARE<br><em>UNIVERSE.</em></h1>
+<p class="lead">Your server. Your structure. Your rules. Design a complete Discord community with custom roles, organised categories and channels — all from one powerful control centre.</p>
+<div class="points"><span><b>✦</b> Custom server layouts</span><span><b>✦</b> Role & access control</span><span><b>✦</b> Safe guided setup</span></div>
+<div class="copy-line"></div>
+</section>
+<section id="loginPanel" class="panel auth-panel">
+<div class="panel-top"><span class="panel-label">CLUTCHWARE / BUILDER GATE</span><span class="secure">● SYSTEM SECURE</span></div>
+<div class="auth-icon">CW</div>
+<h2>Your build starts here.</h2>
+<p>Sign in to the private CW portal, then connect Discord so we can confirm your server administrator access.</p>
+<form id="loginForm" class="portal-login">
+<label for="portalUsername">USERNAME</label><input id="portalUsername" name="username" autocomplete="username" placeholder="Enter your username" required>
+<label for="portalPassword">PASSWORD</label><input id="portalPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+<button class="button primary" type="submit"><span>✦</span> SIGN IN TO BUILDER <span>→</span></button>
+<div id="loginError" class="error" role="alert"></div>
+</form>
+<div id="discordStep" class="discord-step hidden"><div class="divider"></div><p>Portal sign-in complete. Connect Discord to verify your CW server permissions.</p><a class="button primary" href="/auth/discord"><span>◈</span> CONNECT DISCORD <span>↗</span></a></div>
+<div class="steps"><div class="step"><i>01</i><span>Sign in to your private CW portal</span></div><div class="step"><i>02</i><span>Connect your Discord administrator account</span></div><div class="step"><i>03</i><span>Build your server your way</span></div></div>
+<div class="divider"></div><p class="panel-note">Private access only · Discord permissions are checked before building.</p>
+</section>
+</main>
+<section id="dashboard" class="dashboard hidden">
+<div class="dashboard-heading"><div><div class="kicker">CONTROL CENTRE / LIVE STATUS</div><h2>Your server <em>workshop.</em></h2><p class="lead">Everything you need to organise and customise your ClutchWare Discord server.</p></div><div id="guildPill" class="nav-tag guild-pill">Connecting to Discord…</div></div>
+<div id="denied" class="notice hidden">Your Discord account is not authorised to use this dashboard. Ask a CW server owner or administrator for access.</div>
+<div class="stats">
+<article class="stat"><span>BOT STATUS</span><strong id="botStatus">—</strong><small>Builder connection</small></article>
+<article class="stat"><span>SERVER MEMBERS</span><strong id="members">—</strong><small>Community size</small></article>
+<article class="stat"><span>CHANNELS</span><strong id="channels">—</strong><small>Server structure</small></article>
+<article class="stat"><span>ROLES</span><strong id="roles">—</strong><small>Server permissions</small></article>
+</div>
+<div class="builder-card">
+<div class="card-top"><div><div class="panel-label">DESIGN YOUR COMMUNITY</div><h2>Choose your server layout</h2><p>Start with a template, then customise every role, category and channel.</p></div><div class="spark">✦</div></div>
+<div class="template-picks">
+<button class="pick active" data-preset="gaming" type="button">🎮 Gaming setup</button><button class="pick" data-preset="community" type="button">✦ Community setup</button><button class="pick" data-preset="support" type="button">◈ Support & store</button><button class="pick" data-preset="blank" type="button">＋ Start from scratch</button>
+</div>
+<div class="builder-section"><div class="section-title"><span class="step-number">01</span><div><h3>Server roles</h3><p>Create roles and choose their colours.</p></div><button id="addRole" class="button subtle small-button" type="button">＋ Add role</button></div><div id="roleEditor" class="role-editor"></div></div>
+<div class="builder-section"><div class="section-title"><span class="step-number">02</span><div><h3>Categories & channels</h3><p>Organise your channels and choose which roles can view each category.</p></div><button id="addCategory" class="button subtle small-button" type="button">＋ Add category</button></div><div id="categoryEditor" class="category-editor"></div></div>
+<div class="preview"><div><span class="panel-label">YOUR SERVER BLUEPRINT</span><p id="previewText">Your custom server layout.</p></div><span class="preview-tag">✦ SAFE MODE · NO DELETIONS</span></div>
+<button id="build" class="button primary build" type="button"><span>✦</span> BUILD MY SERVER <span>→</span></button><div id="result" class="result hidden" role="status"></div>
+</div>
+<p class="footnote">ClutchWare Builder · Review your blueprint before confirming. Existing server content is not deleted.</p>
+</section>
+<section class="below" id="features">
+<div class="info-tile"><div class="info-icon">◈</div><div><strong>CONTROLLED ACCESS</strong><small>Only authorised server owners and administrators can build.</small></div></div>
+<div class="info-tile"><div class="info-icon">✦</div><div><strong>MADE FOR CLUTCHWARE</strong><small>A dedicated control centre for your Discord community.</small></div></div>
+<div class="info-tile"><div class="info-icon">⌁</div><div><strong>SAFE SERVER BUILDS</strong><small>Create and organise without deleting existing channels.</small></div></div>
+</section>
+<footer class="footer"><span>© CLUTCHWARE COMMUNITY</span><span><strong>SECURE</strong> SERVER BUILDER PORTAL</span></footer>
+</div>
+<div id="confirmModal" class="modal hidden"><div class="modal-box"><button id="closeModal" class="close" type="button" aria-label="Close">×</button><div class="kicker">FINAL CONFIRMATION</div><h2>Ready to build?</h2><p>This will create missing roles, categories and channels, and configure category access. It will not delete anything or assign roles to members.</p><label for="confirmText">TYPE <b>BUILD CW SERVER</b> TO CONTINUE</label><input id="confirmText" placeholder="BUILD CW SERVER" autocomplete="off"><button id="confirmBuild" class="button primary build" type="button"><span>✦</span> CONFIRM AND BUILD <span>→</span></button><div id="modalError" class="error" role="alert"></div></div></div>
+<script src="/app.js"></script>
+</body></html>
