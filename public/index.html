@@ -40,7 +40,7 @@
 </section>
 <section id="dashboard" class="dashboard hidden">
  <aside class="sidebar">
-  <div class="side-label">WORKSPACE</div><a class="side-link active" href="#overview">◫ <span>Overview</span></a><a class="side-link" href="#builder">✦ <span>Server builder</span></a><a class="side-link" href="#live-server">▤ <span>Live server</span></a><a class="side-link hidden" id="licenseNav" href="#licenseCentre">♙ <span>Licences</span></a>
+  <div class="side-label">WORKSPACE</div><a class="side-link active" href="#overview">◫ <span>Overview</span></a><a class="side-link" href="#builder">✦ <span>Server builder</span></a><a class="side-link" href="#live-server" id="liveNav">▤ <span>Live server</span></a><a class="side-link hidden" id="modNav" href="#moderation">⚑ <span>Moderation</span></a><a class="side-link hidden" id="licenseNav" href="#licenseCentre">♙ <span>Licences</span></a>
   <div class="side-bottom"><div class="side-badge">CW</div><div><strong>ClutchWare</strong><small>Server control</small></div></div>
  </aside>
  <div class="workspace">
@@ -60,6 +60,11 @@
   <section id="licenseCentre" class="panel hidden"><div class="panel-heading"><div><span class="eyebrow">OWNER / ACCESS CONTROL</span><h2>Licence <em>centre.</em></h2><p>Create role-specific access licences and revoke unused or compromised keys.</p></div></div>
    <div class="license-create"><label for="newLicenseRole">LICENCE ROLE</label><select id="newLicenseRole"><option value="admin">Admin</option><option value="mod">Moderator</option><option value="owner">Owner</option></select><button id="createLicense" class="btn btn-primary">Generate licence</button></div>
    <div id="newLicenseResult" class="license-result hidden"></div><div id="licenseList" class="license-list">Loading licences…</div>
+  </section>
+
+  <section id="moderation" class="panel hidden"><div class="panel-heading"><div><span class="eyebrow">CW / TRUST & SAFETY</span><h2>Moderation <em>desk.</em></h2><p>Warn, timeout, kick or ban members. Every action is recorded in the moderation log.</p></div><span class="draft-pill">STAFF ACCESS</span></div>
+   <div class="mod-layout"><form id="modForm" class="mod-form"><label for="modTarget">DISCORD USER ID</label><input id="modTarget" inputmode="numeric" placeholder="Paste the member Discord ID" required><label for="modAction">ACTION</label><select id="modAction"><option value="warn">Warn — record a warning</option><option value="timeout">Timeout</option><option value="kick">Kick</option><option value="ban">Ban</option></select><div id="durationWrap" class="hidden"><label for="modDuration">TIMEOUT DURATION</label><select id="modDuration"><option value="10">10 minutes</option><option value="60">1 hour</option><option value="360">6 hours</option><option value="1440">24 hours</option><option value="10080">7 days</option><option value="40320">28 days</option></select></div><label for="modReason">REASON</label><textarea id="modReason" rows="3" maxlength="500" placeholder="Reason for this action…"></textarea><button class="btn btn-primary full" type="submit">Apply moderation action →</button><div id="modResult" class="error" role="status"></div><small>Discord permissions and role hierarchy are checked by the bot before actions are applied.</small></form>
+   <div class="mod-log-wrap"><div class="subheading">RECENT MODERATION LOG <button id="refreshMod" class="btn btn-secondary btn-small" type="button">↻ Refresh</button></div><div id="modLog" class="mod-log">Loading moderation history…</div></div></div>
   </section>
   <section id="builder" class="panel builder-panel">
    <div class="panel-heading"><div><span class="eyebrow">DESIGN STUDIO / BLUEPRINT</span><h2>Build your <em>server.</em></h2><p>Choose a starting layout, customise roles and arrange your channels before applying changes.</p></div><span class="draft-pill">DRAFT MODE</span></div>
