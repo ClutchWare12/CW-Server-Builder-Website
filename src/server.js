@@ -6,7 +6,7 @@ const crypto = require("crypto");
 const path = require("path");
 const { Client, GatewayIntentBits, ChannelType, PermissionFlagsBits } = require("discord.js");
 
-const required = ["BOT_TOKEN","CLIENT_ID","DISCORD_CLIENT_SECRET","GUILD_ID","SESSION_SECRET","BASE_URL","ADMIN_USERNAME","ADMIN_PASSWORD"];
+const required = ["BOT_TOKEN","CLIENT_ID","DISCORD_CLIENT_SECRET","GUILD_ID","SESSION_SECRET","BASE_URL","ADMIN_USERNAME","ADMIN_PASSWORD","ADMIN_ACCESS_KEY"];
 const missing = required.filter(k => !process.env[k]);
 if (missing.length) console.warn("[CW] Missing environment variables:", missing.join(", "));
 
@@ -24,47 +24,33 @@ app.use(session({
   cookie: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 8 * 60 * 60 * 1000 }
 }));
 
-function requireLogin(req,res,next){ if(!req.session.portalAuthenticated || !req.session.user) return res.status(401).json({error:"Sign in with your portal username/password and connect Discord."}); next(); }
+const loginAttempts=new Map();
+function requireLogin(req,res,next){if(!req.session.portalAuthenticated)return res.status(401).json({error:"Your session has expired. Sign in again."});next();}
 async function requireStaff(req,res,next){
-  if(!req.session.user) return res.status(401).json({error:"Sign in first."});
-  try {
-    if(!client.isReady()) return res.status(503).json({error:"The CW builder bot is starting. Try again shortly."});
-    const guild=await client.guilds.fetch(guildId);
-    const member=await guild.members.fetch(req.session.user.id);
-    const isOwner=guild.ownerId===req.session.user.id;
-    const allowed=isOwner || member.permissions.has(PermissionFlagsBits.Administrator);
-    if(!allowed) return res.status(403).json({error:"This dashboard is restricted to authorised CW staff."});
-    req.guild=guild; next();
-  } catch(e){ console.error("[CW auth]",e.message); return res.status(403).json({error:"You must be a member of the configured CW Discord server."}); }
+ if(!req.session.portalAuthenticated)return res.status(401).json({error:"Sign in first."});
+ try{
+  if(!client.isReady())return res.status(503).json({error:"The CW builder bot is starting. Try again shortly."});
+  const guild=await client.guilds.fetch(guildId);
+  req.guild=guild;next();
+ }catch(e){console.error("[CW SERVER]",e.message);return res.status(503).json({error:"The builder bot cannot access the configured server. Check GUILD_ID and make sure the bot has joined your server."});}
 }
-
 app.post("/auth/login",(req,res)=>{
-  const username=String(req.body?.username||""); const password=String(req.body?.password||"");
-  const expectedUser=String(process.env.ADMIN_USERNAME||""); const expectedPass=String(process.env.ADMIN_PASSWORD||"");
-  const safeEqual=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)};
-  if(!expectedUser||!expectedPass) return res.status(503).json({error:"Portal login is not configured. Add ADMIN_USERNAME and ADMIN_PASSWORD in Render."});
-  if(!safeEqual(username,expectedUser)||!safeEqual(password,expectedPass)) return res.status(401).json({error:"Incorrect username or password."});
-  req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session. Try again."});req.session.portalAuthenticated=true;req.session.save(err2=>{if(err2)return res.status(500).json({error:"Could not save login session. Try again."});res.json({ok:true,next:"discord"});});});
+ const ip=String(req.ip||req.socket.remoteAddress||"unknown"),now=Date.now();
+ const attempts=(loginAttempts.get(ip)||[]).filter(t=>now-t<15*60*1000);
+ if(attempts.length>=6){loginAttempts.set(ip,attempts);return res.status(429).json({error:"Too many attempts. Wait 15 minutes and try again."});}
+ const username=String(req.body?.username||""),password=String(req.body?.password||""),accessKey=String(req.body?.accessKey||"");
+ const safeEqual=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&x.length>0&&crypto.timingSafeEqual(x,y)};
+ const expectedUser=String(process.env.ADMIN_USERNAME||""),expectedPass=String(process.env.ADMIN_PASSWORD||""),expectedKey=String(process.env.ADMIN_ACCESS_KEY||"");
+ if(!expectedUser||!expectedPass||!expectedKey)return res.status(503).json({error:"Portal security is not configured. Add ADMIN_USERNAME, ADMIN_PASSWORD and ADMIN_ACCESS_KEY in Render."});
+ if(!safeEqual(username,expectedUser)||!safeEqual(password,expectedPass)||!safeEqual(accessKey,expectedKey)){
+  attempts.push(now);loginAttempts.set(ip,attempts);return res.status(401).json({error:"Those login details or security key are incorrect."});
+ }
+ loginAttempts.delete(ip);
+ req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Could not start a secure session. Try again."});req.session.portalAuthenticated=true;req.session.save(err2=>{if(err2)return res.status(500).json({error:"Could not save login session. Try again."});res.json({ok:true});});});
 });
-app.get("/auth/discord", (req,res)=>{
-  if(!req.session.portalAuthenticated) return res.redirect("/");
-  if(!baseUrl) return res.status(500).send("Set BASE_URL in Render first.");
-  const state=crypto.randomBytes(24).toString("hex"); req.session.oauthState=state;
-  const params=new URLSearchParams({client_id:process.env.CLIENT_ID,redirect_uri:baseUrl+"/auth/discord/callback",response_type:"code",scope:"identify",state});
-  res.redirect("https://discord.com/oauth2/authorize?"+params.toString());
-});
-app.get("/auth/discord/callback", async(req,res)=>{
-  if(!req.query.code || !req.query.state || req.query.state!==req.session.oauthState) return res.status(400).send("Invalid login state. Please try again.");
-  delete req.session.oauthState;
-  try {
-    const tokenRes=await fetch("https://discord.com/api/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:process.env.CLIENT_ID,client_secret:process.env.DISCORD_CLIENT_SECRET,grant_type:"authorization_code",code:req.query.code,redirect_uri:baseUrl+"/auth/discord/callback"})});
-    const token=await tokenRes.json(); if(!token.access_token) throw new Error("Discord OAuth token exchange failed");
-    const userRes=await fetch("https://discord.com/api/users/@me",{headers:{Authorization:"Bearer "+token.access_token}});
-    if(!userRes.ok) throw new Error("Could not read Discord profile");
-    const user=await userRes.json();
-    req.session.user={id:user.id,username:user.global_name||user.username,avatar:user.avatar};
-    res.redirect("/");
-  } catch(e){ console.error("[CW OAuth]",e.message); res.status(400).send("Discord login failed. Check your OAuth settings and try again."); }
+app.get("/api/me",requireLogin,async(req,res)=>{
+ try{if(!client.isReady())return res.json({authorised:false,guild:null});const guild=await client.guilds.fetch(guildId);res.json({authorised:true,guild:{name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount}});}
+ catch{res.json({authorised:false,guild:null});}
 });
 app.post("/auth/logout",(req,res)=>req.session.destroy(()=>res.json({ok:true})));
 app.get("/api/me",requireLogin,async(req,res)=>{
