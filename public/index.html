@@ -31,7 +31,7 @@
    <button class="btn btn-primary full" type="submit">Sign in <span>→</span></button><div id="loginError" class="error" role="alert"></div>
   </form>
   <form id="activateForm" class="hidden">
-   <label for="licenseKey">CW LICENCE KEY</label><input id="licenseKey" autocomplete="off" placeholder="CW-OWNER-XXXX-XXXX" required>
+   <label for="licenseKey">CW LICENCE KEY</label><input id="licenseKey" autocomplete="off" placeholder="CW-OWNER-XXXX-XXXX / CW-COFOUNDER-XXXX-XXXX" required>
    <label for="activateUsername">CREATE USERNAME</label><input id="activateUsername" autocomplete="username" placeholder="3–24 characters" required>
    <label for="activatePassword">CREATE PASSWORD</label><input id="activatePassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters" required>
    <button class="btn btn-primary full" type="submit">Activate this device <span>→</span></button><div id="activateError" class="error" role="alert"></div>
@@ -67,7 +67,7 @@
    <div class="live-grid"><div><div class="subheading">CHANNEL STRUCTURE <span id="liveChannelCount">—</span></div><div id="liveServerTree" class="server-tree"></div></div><div><div class="subheading">ROLE LIST <span id="liveRoleCount">—</span></div><div id="liveRoleList" class="role-list"></div></div></div>
   </section>
   <section id="licenseCentre" class="panel hidden"><div class="panel-heading"><div><span class="eyebrow">OWNER / ACCESS CONTROL</span><h2>Licence <em>centre.</em></h2><p>Create role-specific access licences and revoke unused or compromised keys.</p></div></div>
-   <div class="license-create"><label for="newLicenseRole">LICENCE ROLE</label><select id="newLicenseRole"><option value="founder">Founder</option><option value="admin">Admin</option><option value="mod">Moderator</option><option value="owner">Owner</option></select><button id="createLicense" class="btn btn-primary">Generate licence</button></div>
+   <div class="license-create"><label for="newLicenseRole">LICENCE ROLE</label><select id="newLicenseRole"><option value="founder">Founder</option><option value="cofounder">Co-Founder</option><option value="admin">Admin</option><option value="mod">Moderator</option><option value="owner">Owner</option></select><button id="createLicense" class="btn btn-primary">Generate licence</button></div>
    <div id="newLicenseResult" class="license-result hidden"></div><div id="licenseList" class="license-list">Loading licences…</div>
   </section>
 
