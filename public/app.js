@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let authorised=false;
+let authorised=false,csrfToken="";
 const rolePresets={gaming:[["Member","#5865F2"],["VIP","#F1C40F"],["Moderator","#9B59B6"],["Admin","#E74C3C"]],community:[["Member","#5865F2"],["Event Host","#1ABC9C"],["Moderator","#9B59B6"],["Admin","#E74C3C"]],support:[["Customer","#5865F2"],["Support","#1ABC9C"],["Moderator","#9B59B6"],["Admin","#E74C3C"]],blank:[]};
 const presets={
  gaming:[["INFORMATION",["welcome","rules","announcements"],[]],["COMMUNITY",["general-chat","media","looking-for-group"],[]],["VOICE",[],["Gaming Lounge","Squad Room 1","Squad Room 2"]],["STAFF",["staff-chat","staff-logs"],[]]],
@@ -7,7 +7,7 @@ const presets={
  support:[["INFORMATION",["welcome","rules","announcements"],[]],["SUPPORT",["open-a-ticket","customer-chat","orders"],[]],["STAFF",["staff-chat","ticket-logs","order-logs"],[]]],
  blank:[["WELCOME",["welcome","rules"],[]],["GENERAL",["general-chat"],[]],["VOICE",[],["General Voice"]]]
 };
-async function api(url,options={}){const r=await fetch(url,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({error:"Unexpected server response"}));if(!r.ok)throw new Error(d.error||"Request failed");return d}
+async function api(url,options={}){const method=String(options.method||"GET").toUpperCase();const securityHeaders=csrfToken&&method!=="GET"?{"X-CW-CSRF-Token":csrfToken}:{};const r=await fetch(url,{...options,headers:{"Content-Type":"application/json",...securityHeaders,...(options.headers||{})}});const d=await r.json().catch(()=>({error:"Unexpected server response"}));if(!r.ok)throw new Error(d.error||"Request failed");return d}
 function readRoles(){return [...$("roleEditor").querySelectorAll(".role-row")].map(r=>({name:r.querySelector(".role-name").value.trim(),color:r.querySelector(".role-color").value})).filter(r=>r.name)}
 function readLayout(){return [...$("categoryEditor").querySelectorAll(".category-card")].map(card=>({name:card.querySelector(".cat-name").value.trim(),textChannels:[...card.querySelectorAll(".text-list .channel-name")].map(x=>x.textContent),voiceChannels:[...card.querySelectorAll(".voice-list .channel-name")].map(x=>x.textContent),allowedRoles:[...card.querySelectorAll(".role-access input:checked")].map(x=>x.value)}))}
 function make(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
@@ -70,12 +70,12 @@ function renderLiveServer(data){
 }
 async function refreshLiveServer(){const btn=$("refreshServer");btn.disabled=true;btn.textContent="Loading…";$("liveServerStatus").textContent="Fetching your Discord server…";try{renderLiveServer(await api("/api/server"))}catch(e){$("liveServerStatus").textContent=e.message}finally{btn.disabled=false;btn.textContent="↻ Refresh"}}
 async function init(){
- try{const me=await api("/api/me");$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;
+ try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;
  if(!authorised){$("denied").classList.remove("hidden");return}
  const s=await api("/api/status");$("botStatus").textContent=s.online?"ONLINE":"OFFLINE";$("members").textContent=Number(s.memberCount||0).toLocaleString();$("channels").textContent=s.channels;$("roles").textContent=s.roles;await refreshLiveServer();
  }catch(e){$("landing").classList.remove("hidden");if(e.message!=="Failed to fetch")$("loginError").textContent=e.message}
 }
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("loginForm").querySelector("button");btn.disabled=true;btn.textContent="Verifying…";$("loginError").textContent="";try{await api("/auth/login",{method:"POST",body:JSON.stringify({username:$("portalUsername").value,password:$("portalPassword").value,accessKey:$("portalAccessKey").value})});location.reload()}catch(err){$("loginError").textContent=err.message}finally{btn.disabled=false;btn.innerHTML='Unlock control centre <span>→</span>'}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("loginForm").querySelector("button");btn.disabled=true;btn.textContent="Verifying…";$("loginError").textContent="";try{await api("/auth/login",{method:"POST",body:JSON.stringify({username:$("portalUsername").value,password:$("portalPassword").value,accessKey:$("portalAccessKey").value,authCode:$("portalAuthCode").value})});location.reload()}catch(err){$("loginError").textContent=err.message}finally{btn.disabled=false;btn.innerHTML='Unlock control centre <span>→</span>'}});
 $("logout").addEventListener("click",async()=>{try{await api("/auth/logout",{method:"POST"})}finally{location.reload()}});
 $("refreshServer").addEventListener("click",refreshLiveServer);
 $("build").addEventListener("click",()=>{
