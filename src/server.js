@@ -69,9 +69,9 @@ app.post("/api/mod/action",requireLogin,requireCsrf,requireRole("owner","admin",
  if(!["warn","timeout","kick","ban"].includes(action))return res.status(400).json({error:"Choose a valid moderation action."});
  try{
   const user=await client.users.fetch(targetId);if(user.id===client.user.id)return res.status(400).json({error:"You cannot moderate the bot."});
+  let member;try{member=await req.guild.members.fetch(targetId)}catch{return res.status(404).json({error:"That user is not currently in this server."})}
+  if(member.id===req.guild.ownerId)return res.status(403).json({error:"The server owner cannot be moderated by the bot."});
   if(action!=="warn"){
-   let member;try{member=await req.guild.members.fetch(targetId)}catch{return res.status(404).json({error:"That user is not currently in this server."})}
-   if(member.id===req.guild.ownerId)return res.status(403).json({error:"The server owner cannot be moderated by the bot."});
    if(action==="timeout"){const minutes=Number(req.body?.durationMinutes||10);if(!Number.isInteger(minutes)||minutes<1||minutes>40320)return res.status(400).json({error:"Timeout must be between 1 and 40,320 minutes."});if(!member.moderatable)return res.status(403).json({error:"The bot cannot timeout this member. Check permissions and role position."});await member.timeout(minutes*60000,reason)}
    if(action==="kick"){if(!member.kickable)return res.status(403).json({error:"The bot cannot kick this member. Check permissions and role position."});await member.kick(reason)}
    if(action==="ban"){if(!member.bannable)return res.status(403).json({error:"The bot cannot ban this member. Check permissions and role position."});await member.ban({reason})}
