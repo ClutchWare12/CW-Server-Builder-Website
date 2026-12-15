@@ -4,7 +4,7 @@ Premium black-and-purple Discord server builder dashboard.
 
 ## Features
 - Discord OAuth2 sign-in with state validation.
-- Staff/owner authorization against the configured CW guild.
+- Access limited to the CW server owner and members with Discord Administrator permission.
 - Gaming, Community and Support & Store setup templates.
 - Creates missing categories and channels only; never deletes or overwrites existing channels.
 - Confirmation phrase required before building.
