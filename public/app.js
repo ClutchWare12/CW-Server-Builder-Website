@@ -44,7 +44,7 @@ function addCategory(name="",texts=[],voices=[],access=[]){
  down.addEventListener("click",()=>{if(card.nextElementSibling)card.parentNode.insertBefore(card.nextElementSibling,card);refreshPreview()});
  duplicate.addEventListener("click",()=>addCategory(title.value+" COPY",texts.slice(),voices.slice(),access.slice()));
  title.addEventListener("input",refreshPreview);
- top.append(title,actions);actions.append(up,down,duplicate,remove);body.append(channels,accessBlock);card.append(top,body);$("categoryEditor").append(card);
+ const toggle=make("button","icon-btn","⌄");toggle.type="button";toggle.title="Expand category";toggle.setAttribute("aria-expanded","false");toggle.addEventListener("click",()=>{const open=card.classList.toggle("expanded");toggle.textContent=open?"⌃":"⌄";toggle.setAttribute("aria-expanded",String(open));});top.append(title,actions);actions.append(up,down,duplicate,remove,toggle);if(name==="NEW CATEGORY"){card.classList.add("expanded");toggle.textContent="⌃";toggle.setAttribute("aria-expanded","true");}body.append(channels,accessBlock);card.append(top,body);$("categoryEditor").append(card);
  refreshRoleAccess();accessList.querySelectorAll("input").forEach(x=>x.checked=access.includes(x.value));refreshPreview();
 }
 function refreshPreview(){
