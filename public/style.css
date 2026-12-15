@@ -361,3 +361,6 @@ h1 em,.dashboard-heading h2 em{font-style:normal;background:linear-gradient(100d
 .add-category-hint{margin-top:13px;padding:13px 15px;border:1px dashed #a78bfa55;border-radius:12px;color:#c6b6dc;background:#8b5cf60a;font-size:10px;line-height:1.6}
 @media(max-width:850px){.builder-workspace{grid-template-columns:1fr}.live-preview{position:static}.category-title{align-items:flex-start}.category-actions{max-width:180px}}
 @media(max-width:560px){.channel-field-grid{grid-template-columns:1fr}.category-title{padding:13px;gap:8px}.category-actions{gap:4px}.category-channel-count{display:none}.category-actions button{min-width:28px;height:29px}.category-fields{padding:13px}.category-heading-main{gap:7px}}
+
+.category-toolbar-meta{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.category-summary{font-size:9px;color:#c9b9dc;padding:7px 10px;border-radius:99px;background:#ffffff0a;border:1px solid #ffffff17;white-space:nowrap}
