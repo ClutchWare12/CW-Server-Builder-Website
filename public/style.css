@@ -266,3 +266,49 @@ h1 em,.dashboard-heading h2 em{font-style:normal;background:linear-gradient(100d
 .build-review .build{grid-column:1/-1;width:100%;margin:0;min-height:49px}
 @media(max-width:760px){.builder-intro{align-items:flex-start;flex-direction:column}.builder-intro-note{max-width:none;width:100%}.builder-progress{display:grid;grid-template-columns:1fr 1fr;gap:14px}.builder-progress>i{display:none}.progress-step strong{font-size:8px}.build-review{grid-template-columns:1fr}.build-review .build{grid-column:auto}.review-safe{width:fit-content}}
 @media(max-width:520px){.builder-card{padding:17px}.template-picks{grid-template-columns:1fr}.pick{min-height:68px}.section-heading{align-items:flex-start;flex-direction:column}.section-aside{display:none}.section-title{gap:9px}.section-title>.button{margin-left:41px}.editor-hint{grid-template-columns:minmax(0,1fr) 46px 58px}.role-row{grid-template-columns:minmax(0,1fr) 46px}.role-row .remove-category{grid-column:auto}.category-title{flex-wrap:wrap}.category-title>.cat-name{flex-basis:calc(100% - 48px)}.category-actions{width:100%;justify-content:flex-end}.category-actions button{flex:1}.build-review{padding:15px}}
+
+
+/* Category editor: structured, readable controls */
+.category-editor{display:flex;flex-direction:column;gap:13px}
+.category-card{position:relative;padding:0;overflow:hidden;border:1px solid #ffffff1b;border-radius:14px;background:linear-gradient(145deg,#171220 0%,#0d0a13 100%);box-shadow:0 12px 28px #0003}
+.category-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#c4a5ff,#7842c7);opacity:.85}
+.category-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px 13px 17px;border-bottom:1px solid #ffffff12;background:linear-gradient(90deg,#a78bfa0e,transparent 65%)}
+.category-heading-main{display:grid;grid-template-columns:32px auto minmax(120px,1fr);align-items:center;gap:9px;flex:1;min-width:0}
+.category-number{width:30px;height:30px;display:grid;place-items:center;border:1px solid #b99aff42;border-radius:9px;background:#a78bfa15;color:#d8c4ff;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums}
+.category-heading-label{color:#978ba6;font-size:7px;font-weight:900;letter-spacing:1.4px}
+.category-title .cat-name{width:100%;min-width:0;padding:10px 12px;border:1px solid #ffffff1a;border-radius:8px;background:#09070f;color:#f5efff;font-size:11px;font-weight:750;letter-spacing:.1px}
+.category-title .cat-name:focus,.field input:focus{border-color:#b99aff;outline:0;box-shadow:0 0 0 3px #a78bfa19}
+.category-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.category-actions button{width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid #ffffff19;border-radius:8px;background:#ffffff08;color:#cfc3dd;font-size:12px;transition:background .16s,border-color .16s,transform .16s}
+.category-actions button:hover{transform:translateY(-1px);border-color:#b99aff80;background:#a78bfa1a;color:#fff}
+.category-actions .remove-category{width:auto;padding:0 10px;border-color:#a64c6640;background:#a52c4410;color:#dba2b2;font-size:9px;font-weight:800}
+.category-actions .remove-category:hover{border-color:#df7189;background:#a52c442b;color:#ffd8e0}
+.category-fields{display:grid;gap:15px;padding:16px}
+.channel-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.channel-field{min-width:0;padding:13px;border:1px solid #ffffff13;border-radius:10px;background:#ffffff04}
+.channel-field label{display:flex;align-items:center;gap:7px;color:#ded3ec;font-size:8px;font-weight:900;letter-spacing:1px}
+.channel-type-icon{width:20px;height:20px;display:grid;place-items:center;border:1px solid #a78bfa38;border-radius:6px;background:#a78bfa13;color:#d2baff;font-size:11px}
+.channel-field>small{display:block;margin:7px 0 9px;color:#8f849c;font-size:8px}
+.channel-field input{width:100%;min-width:0;padding:11px 12px;border:1px solid #ffffff19;border-radius:8px;background:#09070f;color:#eee6f6;font-size:10px}
+.access-field{padding:13px;border:1px solid #ffffff13;border-radius:10px;background:#ffffff03}
+.access-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+.access-heading label{display:block;color:#ded3ec;font-size:8px;font-weight:900;letter-spacing:1px}
+.access-heading small{display:block;margin-top:5px;color:#91869e;font-size:8px}
+.access-optional{padding:5px 7px;border:1px solid #a78bfa30;border-radius:6px;background:#a78bfa0c;color:#bda7da;font-size:7px;font-weight:900;letter-spacing:1px}
+.role-access-list{display:flex;flex-wrap:wrap;gap:7px}
+.access-role{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:7px 10px;border:1px solid #ffffff1a;border-radius:8px;background:#0c0912;color:#bcb1c9;font-size:9px;cursor:pointer;transition:.16s}
+.access-role:hover{border-color:#a78bfa70;background:#a78bfa12;color:#fff}
+.access-role:has(input:checked){border-color:#b99aff;background:#9b6cff20;color:#f2eaff;box-shadow:0 0 0 1px #a78bfa1b}
+.access-role input{width:12px;height:12px;margin:0;accent-color:#a78bfa;cursor:pointer}
+.access-role i{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.access-footnote{margin:10px 0 0;color:#8e8399;font-size:8px;line-height:1.5}
+.access-empty{color:#988da4;font-size:9px}
+.category-card.collapsed .category-fields{display:none}
+.category-card.collapsed .category-title{border-bottom:0}
+.category-card.collapsed .collapse-category{background:#a78bfa20;border-color:#a78bfa55;color:#e6d8ff}
+.add-category-hint{justify-content:center;border:1px dashed #ffffff20;background:#ffffff03;color:#9b90a8;text-align:center}
+.category-editor-wrap{background:linear-gradient(160deg,#100c17e8,#09070de8)}
+.builder-workspace{align-items:start}
+.editor-toolbar{margin-bottom:14px}
+@media(max-width:850px){.category-title{align-items:flex-start;flex-direction:column}.category-heading-main{width:100%;grid-template-columns:32px auto minmax(110px,1fr)}.category-actions{width:100%;justify-content:flex-end}.category-actions button{width:34px;height:32px}.category-actions .remove-category{width:auto}}
+@media(max-width:520px){.category-fields{padding:11px}.channel-field-grid{grid-template-columns:1fr}.category-heading-main{grid-template-columns:30px minmax(0,1fr)}.category-heading-label{display:none}.category-title .cat-name{grid-column:2}.category-actions{justify-content:flex-start;flex-wrap:wrap}.category-actions .remove-category{margin-left:auto}.access-role{font-size:8px}}
