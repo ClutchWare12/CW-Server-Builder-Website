@@ -7,3 +7,70 @@
 
 /* Secure username/password portal login */
 .portal-login{width:min(390px,100%);margin:24px auto 0;padding:22px;text-align:left;background:linear-gradient(145deg,#171322,#100d18);border:1px solid #352747;border-radius:16px;box-shadow:0 18px 55px #0005}.portal-login label{display:block;margin:0 0 7px;color:#b9a9ce;font-size:9px;font-weight:800;letter-spacing:1.5px}.portal-login input{display:block;width:100%;margin:0 0 16px;padding:13px 14px;border:1px solid #3a304b;border-radius:9px;background:#0b0912;color:#fff;font:13px Inter;outline:none}.portal-login input:focus{border-color:#a66aff;box-shadow:0 0 0 3px #a66aff20}.portal-login .button{width:100%;margin-top:4px}.portal-login .error{text-align:center}.discord-step{width:min(390px,100%);margin:24px auto 0;padding:22px;background:#171322;border:1px solid #493365;border-radius:16px}.discord-step p{font-size:12px;line-height:1.7;color:#b9aec8}.discord-step .button{margin-top:8px}
+
+
+/* CLUTCHWARE VERIFICATION-STYLE VISUAL UPGRADE */
+:root{--bg:#08060f;--panel:rgba(13,10,22,.82);--line:rgba(185,154,255,.2);--purple:#a875ff;--pink:#d1b2ff;--muted:#bcb4cc}
+html{scroll-behavior:smooth}
+body{background:#08060f;color:#fff}
+body:before{content:"";position:fixed;inset:0;z-index:-3;pointer-events:none;background:linear-gradient(90deg,rgba(5,3,12,.91),rgba(7,4,15,.72) 54%,rgba(5,3,12,.48)),url("https://raw.githubusercontent.com/ClutchWare12/CW-Verification-Website/main/cw-purple-black-anime-wallpaper-image-1-cc5264.jpg") center/cover fixed no-repeat;transform:scale(1.015)}
+body:after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 75% 42%,#965cff42,transparent 38%),radial-gradient(ellipse at 12% 88%,#4e1ba538,transparent 35%),linear-gradient(180deg,#08060e35 30%,#08060ef2 100%)}
+.topbar{position:relative;z-index:1;background:rgba(7,5,13,.68);border-bottom:1px solid rgba(202,177,255,.16);box-shadow:0 10px 40px #0003}
+.brand-mark{border:1px solid #d6baff55;background:linear-gradient(145deg,#c29aff,#6926c8 65%,#32105e);box-shadow:0 0 18px #9b5cff88,0 0 50px #7938d844;animation:markPulse 4s ease-in-out infinite}
+main{position:relative;z-index:1;padding-top:82px}
+.glow{opacity:.28;filter:blur(105px);animation:floatGlow 12s ease-in-out infinite alternate}
+.glow-two{animation-delay:-5s}
+.hero{max-width:780px;margin-bottom:72px}
+.hero .eyebrow{display:inline-flex;align-items:center;padding:10px 16px;border:1px solid #b58aff38;border-radius:40px;background:#140d20b8;box-shadow:0 0 35px #7c3cc51c}
+h1{font-size:clamp(48px,7.4vw,82px);text-shadow:0 8px 55px #000b;letter-spacing:-4.5px}
+h1 span{background:linear-gradient(100deg,#9b5cff 5%,#e3ccff 48%,#a56aff 90%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;animation:shineText 7s linear infinite}
+.intro{color:#d0c6dc;text-shadow:0 2px 18px #000}
+.login-panel{width:min(460px,100%);margin:30px auto 0;padding:24px;border:1px solid #c5a0ff38;border-radius:20px;background:linear-gradient(145deg,rgba(27,17,42,.9),rgba(8,6,15,.88));box-shadow:0 22px 90px #0009,inset 0 1px #fff1;backdrop-filter:blur(18px)}
+.login-panel>p{color:#bcb1cb;letter-spacing:.3px}
+.portal-login{text-align:left;display:grid;gap:9px}
+.portal-login label{font-size:10px;font-weight:800;letter-spacing:1.7px;color:#c5a5ff;margin-top:7px}
+.portal-login input,.modal-box input,.category-card input,.role-card input,.role-editor input,.role-editor select{width:100%;min-width:0;padding:13px 14px;border:1px solid #7653a455;background:rgba(7,5,13,.8);color:#fff;border-radius:10px;font:12px Inter;outline:none;transition:border .2s,box-shadow .2s}
+.portal-login input:focus,.modal-box input:focus,.category-card input:focus,.role-editor input:focus{border-color:#b78aff;box-shadow:0 0 0 3px #a56aff20,0 0 25px #8e4de522}
+.button{border-radius:11px;letter-spacing:.2px}
+.primary{background:linear-gradient(110deg,#7134cf,#a15bff 55%,#c18aff);box-shadow:0 8px 34px #8a43ed55,inset 0 1px #fff4}
+.primary:hover{transform:translateY(-3px);box-shadow:0 13px 42px #9b5cff77}
+.subtle{border:1px solid #9d70d63b;background:rgba(35,22,53,.86);color:#e8dcfa}
+.section-head{padding:22px 24px;border:1px solid #b58aff2b;border-radius:17px;background:linear-gradient(110deg,#170f25d9,#0b0812d9);box-shadow:0 14px 50px #0005}
+.guild-pill,.status{background:#100b1bbd;border-color:#9d70d63d;color:#e0d2f4}
+.stats{gap:15px}
+.stat,.builder-card{background:linear-gradient(145deg,rgba(25,17,39,.92),rgba(9,7,15,.92));border:1px solid #b58aff2d;box-shadow:0 18px 55px #0005,inset 0 1px #fff1;backdrop-filter:blur(16px)}
+.stat{transition:transform .25s,border-color .25s,box-shadow .25s}
+.stat:hover{transform:translateY(-4px);border-color:#b58aff88;box-shadow:0 18px 55px #7e42d222}
+.stat span{color:#b5a5cb}
+.stat strong{color:#f7f1ff;text-shadow:0 0 24px #b98bff55}
+.builder-card{padding:30px;border-radius:20px}
+.card-top h2,.section-head h2{color:#fff}
+.card-top p,.section-title p{color:#c1b6d0}
+.spark{color:#d0aaff;text-shadow:0 0 25px #a45cff}
+.pick{border-color:#a77ad63b;background:rgba(9,7,15,.78);color:#ded2ef;transition:.2s}
+.pick:hover,.pick.active{border-color:#b58aff;background:linear-gradient(140deg,#3b1c60cc,#171020);box-shadow:0 0 28px #8f4bda25,inset 0 1px #fff1}
+.builder-section{margin-top:32px;padding-top:24px;border-top:1px solid #b58aff25}
+.section-title{display:flex;align-items:center;gap:13px;margin-bottom:17px}
+.section-title>div{flex:1}
+.section-title h3{margin:0 0 5px;font-size:16px}
+.section-title p{font-size:11px;margin:0;line-height:1.6}
+.step{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid #b58aff55;border-radius:10px;background:#8d4cda22;color:#d2b4ff;font-size:11px;font-weight:900}
+.category-card{background:linear-gradient(145deg,#171020e8,#0b0812e8);border-color:#a77ad63b;box-shadow:0 10px 30px #0004}
+.category-card:focus-within{border-color:#b58aff88}
+.category-card input{border-color:#7653a455;background:#09070f}
+.category-title{gap:12px}
+.category-number{color:#d0aaff}
+.remove-category{border-color:#8f47705c;background:#321629;color:#ffb8d0}
+.preview{border:1px solid #b58aff45;background:linear-gradient(110deg,#25143bba,#0b0812e8);box-shadow:inset 0 1px #fff1}
+.preview-tag{padding:8px 10px;border:1px solid #9b6bd44a;border-radius:30px;background:#a56aff12}
+.result,.notice{background:#1b1230ed;border-color:#a875ff77;box-shadow:0 8px 35px #0005}
+.footnote{color:#b4a7c5}
+.modal{backdrop-filter:blur(12px);background:#05030bd9}
+.modal-box{background:linear-gradient(145deg,#20142f,#0b0812);border:1px solid #b58aff66;box-shadow:0 25px 100px #000c,0 0 55px #8547f522}
+.modal-box p{color:#c3b8d0}
+.modal-box label{color:#d0c2e2}
+@keyframes floatGlow{from{transform:translate3d(0,-12px,0) scale(.94)}to{transform:translate3d(28px,24px,0) scale(1.12)}}
+@keyframes markPulse{0%,100%{box-shadow:0 0 18px #9b5cff88,0 0 50px #7938d844}50%{box-shadow:0 0 28px #c09affaa,0 0 65px #7938d866}}
+@keyframes shineText{0%{background-position:0% center}100%{background-position:200% center}}
+@media(max-width:700px){main{padding:48px 16px 40px}.topbar{padding:0 16px}.hero{margin-bottom:48px}h1{letter-spacing:-2.5px}.login-panel{padding:19px}.builder-card{padding:19px}.section-title{align-items:flex-start;flex-wrap:wrap}.section-title>div{min-width:calc(100% - 55px)}.section-title>.button{margin-left:47px}.stats{gap:10px}.stat{padding:15px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
