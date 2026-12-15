@@ -68,9 +68,25 @@ function renderLiveServer(data){
  (data.categories||[]).forEach(cat=>{const group=make("section","actual-category");group.append(make("strong","",cat.name));if(!cat.channels.length)group.append(make("small","muted","No channels"));cat.channels.forEach(c=>addChannel(group,c));tree.append(group)});
  const list=$("liveRoleList");list.innerHTML="";(data.roles||[]).forEach(role=>{const item=make("div","actual-role"),dot=make("i"),name=make("span","",role.name);dot.style.background=role.color||"#777";item.append(dot,name);list.append(item)});
 }
+
+async function loadModeration(){
+ try{
+  const data=await api("/api/mod/warnings"),list=$("modLog");list.innerHTML="";
+  if(!data.logs.length){list.textContent="No moderation actions recorded yet.";return}
+  data.logs.forEach(item=>{const row=make("article","mod-log-row"),head=make("div","mod-log-head"),action=make("strong","",item.action.toUpperCase()),date=make("small","",new Date(item.created_at).toLocaleString()),target=make("div","mod-log-target",item.target_tag||item.target_id),reason=make("p","",item.reason),by=make("small","mod-log-by","By "+item.actor_username+" · ID "+item.target_id);head.append(action,date);row.append(head,target,reason,by);list.append(row)});
+ }catch(e){$("modLog").textContent=e.message}
+}
+$("modAction").addEventListener("change",()=>{$("durationWrap").classList.toggle("hidden",$("modAction").value!=="timeout")});
+$("modForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("modForm").querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Applying…";$("modResult").textContent="";
+ try{const data=await api("/api/mod/action",{method:"POST",body:JSON.stringify({targetId:$("modTarget").value,action:$("modAction").value,durationMinutes:Number($("modDuration").value),reason:$("modReason").value})});$("modResult").textContent=data.message;$("modForm").reset();$("durationWrap").classList.add("hidden");await loadModeration()}
+ catch(err){$("modResult").textContent=err.message}
+ finally{btn.disabled=false;btn.textContent="Apply moderation action →"}
+});
+$("refreshMod").addEventListener("click",loadModeration);
 async function refreshLiveServer(){const btn=$("refreshServer");btn.disabled=true;btn.textContent="Loading…";$("liveServerStatus").textContent="Fetching your Discord server…";try{renderLiveServer(await api("/api/server"))}catch(e){$("liveServerStatus").textContent=e.message}finally{btn.disabled=false;btn.textContent="↻ Refresh"}}
 async function init(){
- try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";if(role==="owner"){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("denied").classList.remove("hidden");$("denied").textContent="Moderator licence: server builder access is not included yet.";}
+ try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";if(role==="owner"){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(["owner","admin","mod"].includes(role)){$("moderation").classList.remove("hidden");$("modNav").classList.remove("hidden");loadModeration()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("liveNav").classList.add("hidden");$("denied").classList.add("hidden");}
  if(!authorised){$("denied").classList.remove("hidden");return}
  const s=await api("/api/status");$("botStatus").textContent=s.online?"ONLINE":"OFFLINE";$("members").textContent=Number(s.memberCount||0).toLocaleString();$("channels").textContent=s.channels;$("roles").textContent=s.roles;await refreshLiveServer();
  }catch(e){$("landing").classList.remove("hidden");if(e.message!=="Failed to fetch")$("loginError").textContent=e.message}
