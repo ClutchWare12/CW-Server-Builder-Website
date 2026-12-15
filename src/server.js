@@ -78,36 +78,26 @@ const templates={
  support:[["INFORMATION",["welcome","announcements","rules"]],["SUPPORT",["open-a-ticket","customer-chat","orders"]],["STAFF",["staff-chat","ticket-logs","order-logs"]]]
 };
 app.post("/api/build",requireLogin,requireStaff,async(req,res)=>{
-  const {categories,confirmation}=req.body||{};
-  if(confirmation!=="BUILD CW SERVER") return res.status(400).json({error:"Type BUILD CW SERVER to confirm."});
-  if(!Array.isArray(categories)||categories.length<1||categories.length>25) return res.status(400).json({error:"Add between 1 and 25 categories."});
-  const clean=[];
-  for(const item of categories){
-    const name=String(item?.name||"").trim();
-    const textChannels=Array.isArray(item?.textChannels)?item.textChannels:[];
-    const voiceChannels=Array.isArray(item?.voiceChannels)?item.voiceChannels:[];
-    if(!name||name.length>90) return res.status(400).json({error:"Each category needs a name under 90 characters."});
-    if(textChannels.length+voiceChannels.length<1) return res.status(400).json({error:"Each category needs at least one channel."});
-    if(textChannels.length+voiceChannels.length>50) return res.status(400).json({error:"Each category can have at most 50 channels."});
-    const valid=(v)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=100;
-    if(!textChannels.every(valid)||!voiceChannels.every(valid)) return res.status(400).json({error:"Channel names must be between 1 and 100 characters."});
-    clean.push({name,textChannels:textChannels.map(x=>x.trim()),voiceChannels:voiceChannels.map(x=>x.trim())});
+ const {categories,roles,confirmation}=req.body||{};
+ if(confirmation!=="BUILD CW SERVER")return res.status(400).json({error:"Type BUILD CW SERVER to confirm."});
+ if(!Array.isArray(categories)||categories.length<1||categories.length>25)return res.status(400).json({error:"Add between 1 and 25 categories."});
+ if(!Array.isArray(roles)||roles.length>25)return res.status(400).json({error:"Add no more than 25 roles."});
+ const cleanRoles=[];
+ for(const r of roles){const name=String(r?.name||"").trim(),color=String(r?.color||"").trim();if(!name||name.length>90||!/^#[0-9a-fA-F]{6}$/.test(color))return res.status(400).json({error:"Role names must be 1–90 characters and use a valid hex colour."});if(cleanRoles.some(x=>x.name.toLowerCase()===name.toLowerCase()))return res.status(400).json({error:"Role names must be unique."});cleanRoles.push({name,color});}
+ const clean=[];
+ for(const c of categories){const name=String(c?.name||"").trim(),textChannels=Array.isArray(c?.textChannels)?c.textChannels:[],voiceChannels=Array.isArray(c?.voiceChannels)?c.voiceChannels:[],allowedRoles=Array.isArray(c?.allowedRoles)?c.allowedRoles.map(String):[];if(!name||name.length>90)return res.status(400).json({error:"Each category needs a name under 90 characters."});if(textChannels.length+voiceChannels.length<1||textChannels.length+voiceChannels.length>50)return res.status(400).json({error:"Each category needs 1–50 channels."});const valid=v=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=100;if(!textChannels.every(valid)||!voiceChannels.every(valid))return res.status(400).json({error:"Channel names must be between 1 and 100 characters."});if(allowedRoles.some(n=>!cleanRoles.some(r=>r.name===n)))return res.status(400).json({error:"Category access refers to a role not included in this build."});clean.push({name,textChannels:textChannels.map(x=>x.trim()),voiceChannels:voiceChannels.map(x=>x.trim()),allowedRoles});}
+ try{
+  const created=[],roleMap=new Map();
+  for(const r of cleanRoles){let role=req.guild.roles.cache.find(x=>x.name.toLowerCase()===r.name.toLowerCase());if(!role){role=await req.guild.roles.create({name:r.name,color:r.color,reason:"CW Server Builder"});created.push("Role: "+r.name);}roleMap.set(r.name,role);}
+  for(const item of clean){
+   const restricted=item.allowedRoles.length>0;
+   const overwrites=restricted?[{id:req.guild.id,deny:[PermissionFlagsBits.ViewChannel]},...item.allowedRoles.map(n=>({id:roleMap.get(n).id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.Connect,PermissionFlagsBits.Speak]})),{id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.Connect,PermissionFlagsBits.Speak]}]:undefined;
+   let category=req.guild.channels.cache.find(x=>x.type===ChannelType.GuildCategory&&x.name.toLowerCase()===item.name.toLowerCase());
+   if(!category){category=await req.guild.channels.create({name:item.name,type:ChannelType.GuildCategory,permissionOverwrites:overwrites});created.push("Category: "+item.name);}else if(restricted){await category.permissionOverwrites.set(overwrites,"CW Server Builder category role access");}
+   for(const [names,type] of [[item.textChannels,ChannelType.GuildText],[item.voiceChannels,ChannelType.GuildVoice]])for(const channelName of names){let ch=req.guild.channels.cache.find(x=>x.parentId===category.id&&x.name.toLowerCase()===channelName.toLowerCase());if(!ch){ch=await req.guild.channels.create({name:channelName,type,parent:category.id,permissionOverwrites:restricted?overwrites:undefined});created.push(channelName);}else if(restricted){await ch.permissionOverwrites.set(overwrites,"CW Server Builder category role access");}}
   }
-  try {
-    const created=[];
-    for(const item of clean){
-      let category=req.guild.channels.cache.find(c=>c.type===ChannelType.GuildCategory&&c.name.toLowerCase()===item.name.toLowerCase());
-      if(!category){category=await req.guild.channels.create({name:item.name,type:ChannelType.GuildCategory});created.push("Category: "+item.name);}
-      for(const [names,type] of [[item.textChannels,ChannelType.GuildText],[item.voiceChannels,ChannelType.GuildVoice]]){
-        for(const channelName of names){
-          const exists=req.guild.channels.cache.find(c=>c.parentId===category.id&&c.name.toLowerCase()===channelName.toLowerCase());
-          if(!exists){await req.guild.channels.create({name:channelName,type,parent:category.id});created.push(channelName);}
-        }
-      }
-    }
-    console.log("[CW BUILD]",req.session.user.id,clean,created);
-    res.json({ok:true,created,message:created.length?"Your custom server layout was created. Existing channels were left untouched.":"All requested categories and channels already exist."});
-  }catch(e){console.error("[CW BUILD]",e);res.status(500).json({error:"Discord could not finish the setup. Check that the bot has Manage Channels permission and its role is high enough."});}
+  res.json({ok:true,created,message:"Setup applied. Roles, categories, channels and selected category access have been configured. Existing unrelated channels were left untouched."});
+ }catch(e){console.error("[CW BUILD]",e);res.status(500).json({error:"Discord could not finish setup. Ensure the bot has Manage Channels and Manage Roles, and its bot role is above the roles it needs to manage."});}
 });
 app.get("/health",(req,res)=>res.json({ok:true,bot:client.isReady()}));
 const port=process.env.PORT||3000;
