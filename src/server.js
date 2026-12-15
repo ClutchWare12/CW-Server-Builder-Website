@@ -29,7 +29,8 @@ function readDevice(req){const raw=String(req.headers.cookie||"").split(";").map
 function setDeviceCookie(res,token){res.cookie("cw.device",token,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"strict",path:"/",maxAge:365*24*60*60*1000})}
 async function initialiseDatabase(){
  await pool.query(`CREATE TABLE IF NOT EXISTS cw_licenses(id BIGSERIAL PRIMARY KEY,key_hash TEXT UNIQUE NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),status TEXT NOT NULL DEFAULT 'active' CHECK(status IN('active','activated','revoked')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),activated_at TIMESTAMPTZ,created_by BIGINT,activated_by BIGINT,device_hash TEXT);
- CREATE TABLE IF NOT EXISTS cw_users(id BIGSERIAL PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),license_id BIGINT UNIQUE REFERENCES cw_licenses(id),device_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());`);
+ CREATE TABLE IF NOT EXISTS cw_users(id BIGSERIAL PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),license_id BIGINT UNIQUE REFERENCES cw_licenses(id),device_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+ CREATE TABLE IF NOT EXISTS cw_moderation_logs(id BIGSERIAL PRIMARY KEY,guild_id TEXT NOT NULL,target_id TEXT NOT NULL,target_tag TEXT,actor_id BIGINT,actor_username TEXT NOT NULL,action TEXT NOT NULL,reason TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());`);
  const ownerKey=String(process.env.OWNER_LICENSE_KEY||"").trim();if(ownerKey)await pool.query("INSERT INTO cw_licenses(key_hash,role,status) VALUES($1,'owner','active') ON CONFLICT(key_hash) DO NOTHING",[hash(ownerKey)]);
 }
 async function requireLogin(req,res,next){if(!req.session.user)return res.status(401).json({error:"Sign in first."});try{const check=await pool.query("SELECT status FROM cw_licenses WHERE id=$1",[req.session.user.licenseId]);if(!check.rowCount||check.rows[0].status!=="activated"){req.session.destroy(()=>{});return res.status(403).json({error:"Your licence has been revoked. Contact the Owner."})}req.user=req.session.user;next()}catch(e){console.error("[CW SESSION CHECK]",e);res.status(503).json({error:"Could not verify licence status."})}}
@@ -60,6 +61,26 @@ app.post("/auth/logout",requireLogin,requireCsrf,(req,res)=>req.session.destroy(
 app.get("/api/licenses",requireLogin,requireRole("owner"),async(req,res)=>{const q=await pool.query("SELECT l.id,l.role,l.status,l.created_at,l.activated_at,u.username AS activated_username FROM cw_licenses l LEFT JOIN cw_users u ON u.id=l.activated_by ORDER BY l.created_at DESC LIMIT 100");res.json({licenses:q.rows})});
 app.post("/api/licenses",requireLogin,requireCsrf,requireRole("owner"),async(req,res)=>{const role=String(req.body?.role||"").toLowerCase();if(!["owner","admin","mod"].includes(role))return res.status(400).json({error:"Choose Owner, Admin or Moderator."});const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",part=()=>Array.from({length:4},()=>alphabet[crypto.randomInt(alphabet.length)]).join(""),key="CW-"+role.toUpperCase()+"-"+part()+"-"+part();try{await pool.query("INSERT INTO cw_licenses(key_hash,role,status,created_by) VALUES($1,$2,'active',$3)",[hash(key),role,req.user.id]);res.json({ok:true,key,role})}catch(e){console.error(e);res.status(500).json({error:"Could not create licence."})}});
 app.post("/api/licenses/:id/revoke",requireLogin,requireCsrf,requireRole("owner"),async(req,res)=>{const q=await pool.query("UPDATE cw_licenses SET status='revoked' WHERE id=$1 AND status<>'revoked' RETURNING id",[req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Licence not found."});res.json({ok:true})});
+
+app.get("/api/mod/warnings",requireLogin,requireRole("owner","admin","mod"),requireStaff,async(req,res)=>{try{const q=await pool.query("SELECT id,target_id,target_tag,actor_username,action,reason,created_at FROM cw_moderation_logs WHERE guild_id=$1 ORDER BY created_at DESC LIMIT 50",[guildId]);res.json({logs:q.rows})}catch(e){console.error("[CW MOD LOG]",e);res.status(500).json({error:"Could not load moderation logs."})}});
+app.post("/api/mod/action",requireLogin,requireCsrf,requireRole("owner","admin","mod"),requireStaff,async(req,res)=>{
+ const targetId=String(req.body?.targetId||"").trim(),action=String(req.body?.action||"").toLowerCase(),reason=String(req.body?.reason||"").trim().slice(0,500)||"No reason provided";
+ if(!/^\d{17,20}$/.test(targetId))return res.status(400).json({error:"Enter a valid Discord user ID."});
+ if(!["warn","timeout","kick","ban"].includes(action))return res.status(400).json({error:"Choose a valid moderation action."});
+ try{
+  const user=await client.users.fetch(targetId);if(user.id===client.user.id)return res.status(400).json({error:"You cannot moderate the bot."});
+  if(action!=="warn"){
+   let member;try{member=await req.guild.members.fetch(targetId)}catch{return res.status(404).json({error:"That user is not currently in this server."})}
+   if(member.id===req.guild.ownerId)return res.status(403).json({error:"The server owner cannot be moderated by the bot."});
+   if(action==="timeout"){const minutes=Number(req.body?.durationMinutes||10);if(!Number.isInteger(minutes)||minutes<1||minutes>40320)return res.status(400).json({error:"Timeout must be between 1 and 40,320 minutes."});if(!member.moderatable)return res.status(403).json({error:"The bot cannot timeout this member. Check permissions and role position."});await member.timeout(minutes*60000,reason)}
+   if(action==="kick"){if(!member.kickable)return res.status(403).json({error:"The bot cannot kick this member. Check permissions and role position."});await member.kick(reason)}
+   if(action==="ban"){if(!member.bannable)return res.status(403).json({error:"The bot cannot ban this member. Check permissions and role position."});await member.ban({reason})}
+  }
+  await pool.query("INSERT INTO cw_moderation_logs(guild_id,target_id,target_tag,actor_id,actor_username,action,reason) VALUES($1,$2,$3,$4,$5,$6,$7)",[guildId,targetId,user.tag,req.user.id,req.user.username,action,reason]);
+  res.json({ok:true,message:action==="warn"?"Warning recorded.":action.charAt(0).toUpperCase()+action.slice(1)+" completed."});
+ }catch(e){console.error("[CW MOD ACTION]",e);res.status(500).json({error:"Moderation action failed. Check bot permissions and role position."})}
+});
+
 app.get("/api/status",requireLogin,requireRole("owner","admin"),requireStaff,async(req,res)=>res.json({online:client.isReady(),guild:req.guild.name,memberCount:req.guild.memberCount,channels:req.guild.channels.cache.size,roles:req.guild.roles.cache.size}));
 app.get("/api/server",requireLogin,requireRole("owner","admin"),requireStaff,async(req,res)=>{
  try{
