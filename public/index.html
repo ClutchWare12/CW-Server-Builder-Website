@@ -2,95 +2,87 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#08060f">
-<meta name="description" content="The official ClutchWare Discord server builder control centre.">
-<title>ClutchWare | Server Builder</title>
+<meta name="theme-color" content="#090711"><meta name="description" content="ClutchWare Discord Server Control Centre">
+<title>ClutchWare — Server Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div class="embers" aria-hidden="true">
-<i style="--x:7%;--s:3px;--d:9s;--delay:0s;--drift:18px"></i><i style="--x:44%;--s:5px;--d:11s;--delay:-3s;--drift:-31px"></i><i style="--x:81%;--s:7px;--d:13s;--delay:-6s;--drift:44px"></i><i style="--x:18%;--s:9px;--d:15s;--delay:-9s;--drift:-57px"></i><i style="--x:55%;--s:3px;--d:17s;--delay:-12s;--drift:70px"></i><i style="--x:92%;--s:5px;--d:19s;--delay:-15s;--drift:-18px"></i><i style="--x:29%;--s:7px;--d:9s;--delay:-1s;--drift:31px"></i><i style="--x:66%;--s:9px;--d:11s;--delay:-4s;--drift:-44px"></i><i style="--x:3%;--s:3px;--d:13s;--delay:-7s;--drift:57px"></i><i style="--x:40%;--s:5px;--d:15s;--delay:-10s;--drift:-70px"></i><i style="--x:77%;--s:7px;--d:17s;--delay:-13s;--drift:18px"></i><i style="--x:14%;--s:9px;--d:19s;--delay:-16s;--drift:-31px"></i><i style="--x:51%;--s:3px;--d:9s;--delay:-2s;--drift:44px"></i><i style="--x:88%;--s:5px;--d:11s;--delay:-5s;--drift:-57px"></i><i style="--x:25%;--s:7px;--d:13s;--delay:-8s;--drift:70px"></i><i style="--x:62%;--s:9px;--d:15s;--delay:-11s;--drift:-18px"></i><i style="--x:99%;--s:3px;--d:17s;--delay:-14s;--drift:31px"></i><i style="--x:36%;--s:5px;--d:19s;--delay:0s;--drift:-44px"></i>
-</div>
-<div class="site">
-<header class="nav">
-<a class="brand" href="/"><span class="logo">CW</span><span>CLUTCHWARE<small>SERVER BUILDER</small></span></a>
-<div class="nav-right"><span class="nav-tag">● BUILDER PORTAL</span><button id="logout" class="button subtle hidden" type="button">Log out ↗</button></div>
+<div class="ambient"></div>
+<header class="topbar">
+ <a class="brand" href="/"><span class="brand-mark">CW</span><span>CLUTCHWARE<small>SERVER CONTROL</small></span></a>
+ <div class="top-actions"><span class="connection"><i></i> PRIVATE CONTROL PANEL</span><button id="logout" class="btn btn-quiet hidden">Sign out</button></div>
 </header>
-<main class="landing" id="landing">
-<section class="copy">
-<div class="kicker">THE OFFICIAL CLUTCHWARE CONTROL CENTRE</div>
-<h1>BUILD THE<br>CLUTCHWARE<br><em>UNIVERSE.</em></h1>
-<p class="lead">Your server. Your structure. Your rules. Design a complete Discord community with custom roles, organised categories and channels — all from one powerful control centre.</p>
-<div class="points"><span><b>✦</b> Custom server layouts</span><span><b>✦</b> Role & access control</span><span><b>✦</b> Safe guided setup</span></div>
-<div class="copy-line"></div>
+<main>
+<section id="landing" class="landing">
+ <div class="landing-copy"><span class="eyebrow"><i></i> THE CLUTCHWARE WORKSPACE</span><h1>Your Discord.<br><em>Your rules.</em></h1>
+ <p>One control centre to design your server, organise channels, create roles and see your live Discord structure.</p>
+ <div class="landing-points"><span>✦ Server builder</span><span>✦ Role management</span><span>✦ Live server view</span></div>
+ <div class="landing-orbit"><div class="orbit-core">CW</div><span class="orbit-node n1">#</span><span class="orbit-node n2">✦</span><span class="orbit-node n3">◖</span></div>
+ </div>
+ <section id="loginPanel" class="login-card">
+  <div class="card-overline">SECURE ACCESS <span>01 / 01</span></div><div class="login-symbol">CW</div>
+  <h2>Welcome back.</h2><p>Enter your private portal details to open the control centre.</p>
+  <form id="loginForm">
+   <label for="portalUsername">USERNAME</label><input id="portalUsername" autocomplete="username" placeholder="Your username" required>
+   <label for="portalPassword">PASSWORD</label><input id="portalPassword" type="password" autocomplete="current-password" placeholder="Your password" required>
+   <label for="portalAccessKey">SECURITY KEY</label><input id="portalAccessKey" type="password" autocomplete="off" placeholder="Your separate access key" required>
+   <button class="btn btn-primary full" type="submit">Unlock control centre <span>→</span></button><div id="loginError" class="error" role="alert"></div>
+  </form><div class="login-foot"><i></i> Private credentials · Protected session</div>
+ </section>
 </section>
-<section id="loginPanel" class="panel auth-panel">
-<div class="panel-top"><span class="panel-label">CLUTCHWARE / BUILDER GATE</span><span class="secure">● SYSTEM SECURE</span></div>
-<div class="auth-icon">CW</div>
-<h2>Your build starts here.</h2>
-<p>Use your private portal credentials and security key to unlock the builder.</p>
-<form id="loginForm" class="portal-login">
-<label for="portalUsername">USERNAME</label><input id="portalUsername" name="username" autocomplete="username" placeholder="Enter your username" required>
-<label for="portalPassword">PASSWORD</label><input id="portalPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><label for="portalAccessKey">SECURITY KEY</label><input id="portalAccessKey" name="accessKey" type="password" autocomplete="off" placeholder="Enter your private security key" required>
-<button class="button primary" type="submit"><span>✦</span> UNLOCK BUILDER <span>→</span></button>
-<div id="loginError" class="error" role="alert"></div>
-</form>
-<div class="steps"><div class="step"><i>01</i><span>Enter your private username and password</span></div><div class="step"><i>02</i><span>Confirm your separate security key</span></div><div class="step"><i>03</i><span>Open your protected server workshop</span></div></div>
-<div class="divider"></div><p class="panel-note">Private portal access · Three-part login · Protected session.</p>
+<section id="dashboard" class="dashboard hidden">
+ <aside class="sidebar">
+  <div class="side-label">WORKSPACE</div><a class="side-link active" href="#overview">◫ <span>Overview</span></a><a class="side-link" href="#builder">✦ <span>Server builder</span></a><a class="side-link" href="#live-server">▤ <span>Live server</span></a>
+  <div class="side-bottom"><div class="side-badge">CW</div><div><strong>ClutchWare</strong><small>Server control</small></div></div>
+ </aside>
+ <div class="workspace">
+  <section id="overview" class="page-heading"><div><span class="eyebrow">CONTROL CENTRE / OVERVIEW</span><h1>Good to see you <em>back.</em></h1><p>Your server workspace, all in one place.</p></div><div id="guildPill" class="guild-pill">Connecting to Discord…</div></section>
+  <div id="denied" class="notice hidden">The bot cannot access the configured Discord server. Check the Render environment variables and bot membership.</div>
+  <section class="stats-grid">
+   <article class="stat-card"><span>BOT CONNECTION</span><strong id="botStatus">—</strong><small>Discord gateway</small></article>
+   <article class="stat-card"><span>MEMBERS</span><strong id="members">—</strong><small>Server community</small></article>
+   <article class="stat-card"><span>CHANNELS</span><strong id="channels">—</strong><small>Server structure</small></article>
+   <article class="stat-card"><span>ROLES</span><strong id="roles">—</strong><small>Server roles</small></article>
+  </section>
+  <section id="live-server" class="panel live-panel">
+   <div class="panel-heading"><div><span class="eyebrow">DISCORD / LIVE DATA</span><h2>Your server <em>right now.</em></h2><p>Real channels and roles loaded from your connected Discord server.</p></div><button id="refreshServer" class="btn btn-secondary">↻ Refresh</button></div>
+   <div id="liveServerStatus" class="live-status">Waiting for Discord data…</div>
+   <div class="live-grid"><div><div class="subheading">CHANNEL STRUCTURE <span id="liveChannelCount">—</span></div><div id="liveServerTree" class="server-tree"></div></div><div><div class="subheading">ROLE LIST <span id="liveRoleCount">—</span></div><div id="liveRoleList" class="role-list"></div></div></div>
+  </section>
+  <section id="builder" class="panel builder-panel">
+   <div class="panel-heading"><div><span class="eyebrow">DESIGN STUDIO / BLUEPRINT</span><h2>Build your <em>server.</em></h2><p>Choose a starting layout, customise roles and arrange your channels before applying changes.</p></div><span class="draft-pill">DRAFT MODE</span></div>
+   <div class="builder-columns">
+    <div class="builder-main">
+     <section class="builder-section"><div class="section-head"><div class="step">01</div><div><h3>Choose a layout</h3><p>Start with a template, then make it yours.</p></div></div>
+      <div class="template-grid">
+       <button class="template active" data-preset="gaming"><b>⌘</b><strong>Gaming</strong><small>Squads, LFG and voice</small></button>
+       <button class="template" data-preset="community"><b>✳</b><strong>Community</strong><small>Social and events</small></button>
+       <button class="template" data-preset="support"><b>◈</b><strong>Support & store</strong><small>Tickets and orders</small></button>
+       <button class="template" data-preset="blank"><b>＋</b><strong>Start fresh</strong><small>Empty blueprint</small></button>
+      </div>
+     </section>
+     <section class="builder-section"><div class="section-head"><div class="step">02</div><div><h3>Create roles</h3><p>Set role names and colours. Category access is configured below.</p></div><button id="addRole" class="btn btn-secondary btn-small">＋ Add role</button></div>
+      <div class="role-editor-head"><span>ROLE NAME</span><span>COLOUR</span><span></span></div><div id="roleEditor" class="role-editor"></div>
+     </section>
+     <section class="builder-section"><div class="section-head"><div class="step">03</div><div><h3>Categories & channels</h3><p>Build your server structure and decide who can view each category.</p></div><button id="addCategory" class="btn btn-secondary btn-small">＋ Add category</button></div>
+      <div class="editor-toolbar"><strong>Your blueprint</strong><span id="categorySummary">—</span></div><div id="categoryEditor" class="category-editor"></div>
+     </section>
+    </div>
+    <aside class="preview-column"><div class="preview-sticky"><div class="preview-title"><div><span class="eyebrow">INSTANT PREVIEW</span><h3>Discord preview</h3></div><span class="live-indicator">LIVE</span></div>
+     <div class="discord-preview"><div class="discord-head"><div class="discord-avatar">CW</div><div><strong>ClutchWare</strong><small>SERVER BLUEPRINT</small></div></div><div id="liveTree" class="preview-tree"></div></div>
+     <div class="preview-counts"><div><strong id="previewRoles">0</strong><small>ROLES</small></div><div><strong id="previewCategories">0</strong><small>CATEGORIES</small></div><div><strong id="previewChannels">0</strong><small>CHANNELS</small></div></div>
+     <div class="preview-note">Your changes are a draft until you confirm the build.</div>
+    </div></aside>
+   </div>
+   <div class="build-footer"><div><strong>Ready to apply your blueprint?</strong><small>Existing unrelated channels are not deleted.</small></div><button id="build" class="btn btn-primary">Review & build <span>→</span></button></div>
+   <div id="result" class="result hidden" role="status"></div>
+  </section>
+  <footer>CLUTCHWARE <span>SERVER CONTROL CENTRE</span></footer>
+ </div>
 </section>
 </main>
-<section id="dashboard" class="dashboard hidden">
-<div class="dashboard-heading"><div><div class="kicker">CONTROL CENTRE / LIVE STATUS</div><h2>Your server <em>workshop.</em></h2><p class="lead">Everything you need to organise and customise your ClutchWare Discord server.</p></div><div id="guildPill" class="nav-tag guild-pill">Connecting to your server…</div></div>
-<div id="denied" class="notice hidden">The builder bot cannot access the configured server. Check the bot connection and server ID in Render.</div>
-<div class="stats">
-<article class="stat"><span>BOT STATUS</span><strong id="botStatus">—</strong><small>Builder connection</small></article>
-<article class="stat"><span>SERVER MEMBERS</span><strong id="members">—</strong><small>Community size</small></article>
-<article class="stat"><span>CHANNELS</span><strong id="channels">—</strong><small>Server structure</small></article>
-<article class="stat"><span>ROLES</span><strong id="roles">—</strong><small>Server permissions</small></article>
-</div>
-<div class="live-server-card">
- <div class="live-server-heading"><div><span class="panel-label">CONNECTED DISCORD SERVER</span><h2>Live server <em>overview.</em></h2><p>Your bot-connected server structure, refreshed from Discord.</p></div><button id="refreshServer" class="button subtle small-button" type="button">↻ Refresh server</button></div>
- <div id="liveServerStatus" class="live-server-status">Waiting for server data…</div>
- <div class="live-server-grid"><div class="live-server-channels"><div class="live-subhead">SERVER CHANNELS <span id="liveChannelCount">—</span></div><div id="liveServerTree" class="live-server-tree"></div></div><div class="live-server-roles"><div class="live-subhead">SERVER ROLES <span id="liveRoleCount">—</span></div><div id="liveRoleList" class="live-role-list"></div></div></div>
-</div>
-<div class="builder-card">
- <div class="builder-intro">
-  <div class="builder-intro-copy"><span class="panel-label">SERVER DESIGN STUDIO</span><h2>Build a server that feels <em>like yours.</em></h2><p>Start with a solid foundation. Pick a layout, shape your staff team, then arrange the spaces your community actually needs.</p></div>
-  <div class="builder-intro-note"><span class="intro-note-icon">✦</span><div><strong>YOUR WORKSPACE</strong><small>Edits stay in this preview until you choose to build.</small></div></div>
- </div>
- <div class="builder-progress" aria-label="Build steps"><div class="progress-step active"><span>1</span><div><strong>Choose a foundation</strong><small>Pick a starting point</small></div></div><i></i><div class="progress-step"><span>2</span><div><strong>Set up roles</strong><small>Define your team</small></div></div><i></i><div class="progress-step"><span>3</span><div><strong>Arrange channels</strong><small>Shape your server</small></div></div><i></i><div class="progress-step"><span>4</span><div><strong>Review & build</strong><small>Check before applying</small></div></div></div>
- <section class="template-section">
-  <div class="section-heading"><div><span class="eyebrow">STEP 01 / STARTING POINT</span><h3>What are you building?</h3><p>Choose the closest match. You can change every detail afterwards.</p></div><span class="section-aside">4 STARTING LAYOUTS</span></div>
-  <div class="template-picks">
-   <button class="pick active" data-preset="gaming" type="button"><span class="pick-icon">⌘</span><span class="pick-copy"><strong>Gaming community</strong><small>Squads, LFG, voice rooms and staff areas</small></span><span class="pick-check">✓</span></button>
-   <button class="pick" data-preset="community" type="button"><span class="pick-icon">✳</span><span class="pick-copy"><strong>Social community</strong><small>Introductions, discussions, events and media</small></span><span class="pick-check">✓</span></button>
-   <button class="pick" data-preset="support" type="button"><span class="pick-icon">◈</span><span class="pick-copy"><strong>Support & store</strong><small>Customer help, orders and private staff logs</small></span><span class="pick-check">✓</span></button>
-   <button class="pick" data-preset="blank" type="button"><span class="pick-icon">＋</span><span class="pick-copy"><strong>Build from zero</strong><small>A clean canvas with just the essentials</small></span><span class="pick-check">✓</span></button>
-  </div>
- </section>
- <section class="builder-section">
-  <div class="section-title"><span class="step-number">02</span><div><span class="eyebrow">PEOPLE & PERMISSIONS</span><h3>Set up your roles</h3><p>Give each group a clear name and colour. These roles are created in Discord when you build.</p></div><button id="addRole" class="button subtle small-button" type="button">＋ Create role</button></div>
-  <div class="role-editor-wrap"><div class="editor-hint"><span>ROLE</span><span>COLOUR</span><span>ACTION</span></div><div id="roleEditor" class="role-editor"></div><div class="inline-tip"><span>ⓘ</span> Keep permissions in Discord itself. This builder creates the roles and uses them for category visibility.</div></div>
- </section>
- <section class="builder-section">
-  <div class="section-title"><span class="step-number">03</span><div><span class="eyebrow">SERVER STRUCTURE</span><h3>Arrange your categories & channels</h3><p>Make a space for each part of your community. Add text or voice channels and control who can see a category.</p></div><button id="addCategory" class="button subtle small-button" type="button">＋ Add category</button></div>
-  <div class="builder-workspace"><div class="category-editor-wrap"><div class="editor-toolbar"><div><strong>Your categories</strong><small>Drag a category by its grip, or use the arrows. Add channels one at a time below.</small></div><div class="category-toolbar-meta"><span id="categorySummary" class="category-summary">4 categories · 15 channels</span><span class="toolbar-tag">EDITABLE BLUEPRINT</span></div></div><div id="categoryEditor" class="category-editor"></div><div class="add-category-hint">＋ Use “Add category” to create another section for your server.</div></div>
-   <aside class="live-preview"><div class="live-preview-head"><div><span class="panel-label">LIVE PREVIEW</span><h3>How it will look in Discord</h3></div><span class="live-dot">UPDATING</span></div><div class="discord-mock"><div class="discord-server"><span class="server-avatar">CW</span><div><strong>ClutchWare</strong><small>YOUR SERVER BLUEPRINT</small></div></div><div id="liveTree" class="live-tree"></div></div><div class="preview-help">Your preview updates as you edit. Remove channels individually and watch the category order update instantly.</div></aside>
-  </div>
- </section>
- <section class="build-review"><div class="review-copy"><span class="eyebrow">STEP 04 / READY WHEN YOU ARE</span><h3>Take a final look.</h3><p id="previewText">Your custom server layout.</p><small>Nothing changes in Discord until you confirm the build.</small></div><div class="review-safe"><span>✓</span><div><strong>Existing content stays safe</strong><small>This build won't delete your current channels.</small></div></div><button id="build" class="button primary build" type="button"><span>✦</span> REVIEW & BUILD SERVER <span>→</span></button><div id="result" class="result hidden" role="status"></div></section>
-</div>
-<p class="footnote">ClutchWare Builder · Review your blueprint before confirming. Existing server content is not deleted.</p>
-</section>
-<section class="below" id="features">
-<div class="info-tile"><div class="info-icon">◈</div><div><strong>CONTROLLED ACCESS</strong><small>Only authorised server owners and administrators can build.</small></div></div>
-<div class="info-tile"><div class="info-icon">✦</div><div><strong>MADE FOR CLUTCHWARE</strong><small>A dedicated control centre for your Discord community.</small></div></div>
-<div class="info-tile"><div class="info-icon">⌁</div><div><strong>SAFE SERVER BUILDS</strong><small>Create and organise without deleting existing channels.</small></div></div>
-</section>
-<footer class="footer"><span>© CLUTCHWARE COMMUNITY</span><span><strong>SECURE</strong> SERVER BUILDER PORTAL</span></footer>
-</div>
-<div id="confirmModal" class="modal hidden"><div class="modal-box"><button id="closeModal" class="close" type="button" aria-label="Close">×</button><div class="kicker">FINAL CONFIRMATION</div><h2>Ready to build?</h2><p>This will create missing roles, categories and channels, and configure category access. It will not delete anything or assign roles to members.</p><label for="confirmText">TYPE <b>BUILD CW SERVER</b> TO CONTINUE</label><input id="confirmText" placeholder="BUILD CW SERVER" autocomplete="off"><button id="confirmBuild" class="button primary build" type="button"><span>✦</span> CONFIRM AND BUILD <span>→</span></button><div id="modalError" class="error" role="alert"></div></div></div>
+<div id="confirmModal" class="modal hidden"><div class="modal-card"><button id="closeModal" class="modal-close" aria-label="Close">×</button><span class="eyebrow">FINAL SAFETY CHECK</span><h2>Apply this <em>blueprint?</em></h2><p>This creates missing roles, categories and channels, and applies selected category visibility. It does not delete existing channels or assign roles to members.</p><label for="confirmText">TYPE <b>BUILD CW SERVER</b> TO CONFIRM</label><input id="confirmText" placeholder="BUILD CW SERVER" autocomplete="off"><button id="confirmBuild" class="btn btn-primary full">Confirm and build <span>→</span></button><div id="modalError" class="error" role="alert"></div></div></div>
 <script src="/app.js"></script>
 </body></html>
