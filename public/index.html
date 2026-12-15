@@ -24,18 +24,23 @@
  <section id="loginPanel" class="login-card">
   <div class="card-overline">SECURE ACCESS <span>01 / 01</span></div><div class="login-symbol">CW</div>
   <h2>Welcome back.</h2><p>Enter your private portal details to open the control centre.</p>
+  <div class="auth-tabs"><button type="button" class="auth-tab active" id="showLogin">SIGN IN</button><button type="button" class="auth-tab" id="showActivate">ACTIVATE LICENCE</button></div>
   <form id="loginForm">
    <label for="portalUsername">USERNAME</label><input id="portalUsername" autocomplete="username" placeholder="Your username" required>
    <label for="portalPassword">PASSWORD</label><input id="portalPassword" type="password" autocomplete="current-password" placeholder="Your password" required>
-   <label for="portalAccessKey">SECURITY KEY</label><input id="portalAccessKey" type="password" autocomplete="off" placeholder="Your separate access key" required>
-   <label for="portalAuthCode">AUTHENTICATOR CODE</label><input id="portalAuthCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit app code" required>
-   <button class="btn btn-primary full" type="submit">Unlock control centre <span>→</span></button><div id="loginError" class="error" role="alert"></div>
-  </form><div class="login-foot"><i></i> Private credentials · Protected session</div>
+   <button class="btn btn-primary full" type="submit">Sign in <span>→</span></button><div id="loginError" class="error" role="alert"></div>
+  </form>
+  <form id="activateForm" class="hidden">
+   <label for="licenseKey">CW LICENCE KEY</label><input id="licenseKey" autocomplete="off" placeholder="CW-OWNER-XXXX-XXXX" required>
+   <label for="activateUsername">CREATE USERNAME</label><input id="activateUsername" autocomplete="username" placeholder="3–24 characters" required>
+   <label for="activatePassword">CREATE PASSWORD</label><input id="activatePassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters" required>
+   <button class="btn btn-primary full" type="submit">Activate this device <span>→</span></button><div id="activateError" class="error" role="alert"></div>
+  </form><div class="login-foot"><i></i> One licence · One activated device · Protected session</div>
  </section>
 </section>
 <section id="dashboard" class="dashboard hidden">
  <aside class="sidebar">
-  <div class="side-label">WORKSPACE</div><a class="side-link active" href="#overview">◫ <span>Overview</span></a><a class="side-link" href="#builder">✦ <span>Server builder</span></a><a class="side-link" href="#live-server">▤ <span>Live server</span></a>
+  <div class="side-label">WORKSPACE</div><a class="side-link active" href="#overview">◫ <span>Overview</span></a><a class="side-link" href="#builder">✦ <span>Server builder</span></a><a class="side-link" href="#live-server">▤ <span>Live server</span></a><a class="side-link hidden" id="licenseNav" href="#licenseCentre">♙ <span>Licences</span></a>
   <div class="side-bottom"><div class="side-badge">CW</div><div><strong>ClutchWare</strong><small>Server control</small></div></div>
  </aside>
  <div class="workspace">
@@ -51,6 +56,10 @@
    <div class="panel-heading"><div><span class="eyebrow">DISCORD / LIVE DATA</span><h2>Your server <em>right now.</em></h2><p>Real channels and roles loaded from your connected Discord server.</p></div><button id="refreshServer" class="btn btn-secondary">↻ Refresh</button></div>
    <div id="liveServerStatus" class="live-status">Waiting for Discord data…</div>
    <div class="live-grid"><div><div class="subheading">CHANNEL STRUCTURE <span id="liveChannelCount">—</span></div><div id="liveServerTree" class="server-tree"></div></div><div><div class="subheading">ROLE LIST <span id="liveRoleCount">—</span></div><div id="liveRoleList" class="role-list"></div></div></div>
+  </section>
+  <section id="licenseCentre" class="panel hidden"><div class="panel-heading"><div><span class="eyebrow">OWNER / ACCESS CONTROL</span><h2>Licence <em>centre.</em></h2><p>Create role-specific access licences and revoke unused or compromised keys.</p></div></div>
+   <div class="license-create"><label for="newLicenseRole">LICENCE ROLE</label><select id="newLicenseRole"><option value="admin">Admin</option><option value="mod">Moderator</option><option value="owner">Owner</option></select><button id="createLicense" class="btn btn-primary">Generate licence</button></div>
+   <div id="newLicenseResult" class="license-result hidden"></div><div id="licenseList" class="license-list">Loading licences…</div>
   </section>
   <section id="builder" class="panel builder-panel">
    <div class="panel-heading"><div><span class="eyebrow">DESIGN STUDIO / BLUEPRINT</span><h2>Build your <em>server.</em></h2><p>Choose a starting layout, customise roles and arrange your channels before applying changes.</p></div><span class="draft-pill">DRAFT MODE</span></div>
