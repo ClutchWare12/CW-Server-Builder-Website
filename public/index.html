@@ -35,6 +35,15 @@
    <label for="activateUsername">CREATE USERNAME</label><input id="activateUsername" autocomplete="username" placeholder="3–24 characters" required>
    <label for="activatePassword">CREATE PASSWORD</label><input id="activatePassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters" required>
    <button class="btn btn-primary full" type="submit">Activate this device <span>→</span></button><div id="activateError" class="error" role="alert"></div>
+  </form>
+  <button type="button" id="showRecovery" class="btn btn-quiet full">Changed browser? Recover device access</button>
+  <form id="recoveryForm" class="hidden">
+   <p class="muted">Reset this account's device binding on this browser. You need your account username, password and the recovery secret configured in Render.</p>
+   <label for="recoveryUsername">ACCOUNT USERNAME</label><input id="recoveryUsername" autocomplete="username" placeholder="Your existing username" required>
+   <label for="recoveryPassword">ACCOUNT PASSWORD</label><input id="recoveryPassword" type="password" autocomplete="current-password" placeholder="Your existing password" required>
+   <label for="recoverySecret">DEVICE RECOVERY SECRET</label><input id="recoverySecret" type="password" autocomplete="off" placeholder="Your Render DEVICE_RECOVERY_SECRET" required>
+   <button class="btn btn-primary full" type="submit">Recover this browser →</button><div id="recoveryError" class="error" role="alert"></div>
+   <button type="button" id="cancelRecovery" class="btn btn-quiet full">Cancel</button>
   </form><div class="login-foot"><i></i> One licence · One activated device · Protected session</div>
  </section>
 </section>
