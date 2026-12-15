@@ -380,3 +380,8 @@ h1 em,.dashboard-heading h2 em{font-style:normal;background:linear-gradient(100d
 .channel-add-button:hover{background:#8b5cf64a;border-color:#c4b5fd}
 .channel-field{min-width:0}
 .channel-field-grid{align-items:start}
+
+.channel-chip{cursor:grab;user-select:none}
+.channel-chip:active{cursor:grabbing}
+.channel-chip.channel-dragging{opacity:.35}
+.channel-chip.channel-drop{border-color:#e9d5ff;box-shadow:0 0 0 2px #a78bfa66}
