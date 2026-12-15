@@ -31,7 +31,17 @@ async function initialiseDatabase(){
  await pool.query(`CREATE TABLE IF NOT EXISTS cw_licenses(id BIGSERIAL PRIMARY KEY,key_hash TEXT UNIQUE NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),status TEXT NOT NULL DEFAULT 'active' CHECK(status IN('active','activated','revoked')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),activated_at TIMESTAMPTZ,created_by BIGINT,activated_by BIGINT,device_hash TEXT);
  CREATE TABLE IF NOT EXISTS cw_users(id BIGSERIAL PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),license_id BIGINT UNIQUE REFERENCES cw_licenses(id),device_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
  CREATE TABLE IF NOT EXISTS cw_moderation_logs(id BIGSERIAL PRIMARY KEY,guild_id TEXT NOT NULL,target_id TEXT NOT NULL,target_tag TEXT,actor_id BIGINT,actor_username TEXT NOT NULL,action TEXT NOT NULL,reason TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());`);
- const ownerKey=String(process.env.OWNER_LICENSE_KEY||"").trim();if(ownerKey)await pool.query("INSERT INTO cw_licenses(key_hash,role,status) VALUES($1,'owner','active') ON CONFLICT(key_hash) DO NOTHING",[hash(ownerKey)]);
+ const seedKeys=[["OWNER_LICENSE_KEY","owner"],["ADMIN_LICENSE_KEY","admin"],["MOD_LICENSE_KEY","mod"]];
+ for(const [envName,role] of seedKeys){
+  const key=String(process.env[envName]||"").trim().toUpperCase();
+  if(!key)continue;
+  const expectedPrefix="CW-"+role.toUpperCase()+"-";
+  if(!key.startsWith(expectedPrefix)||!/^CW-(OWNER|ADMIN|MOD)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)){
+   console.warn("[CW] "+envName+" has an invalid licence key format.");
+   continue;
+  }
+  await pool.query("INSERT INTO cw_licenses(key_hash,role,status) VALUES($1,$2,$3) ON CONFLICT(key_hash) DO NOTHING",[hash(key),role,"active"]);
+ }
 }
 async function requireLogin(req,res,next){if(!req.session.user)return res.status(401).json({error:"Sign in first."});try{const check=await pool.query("SELECT status FROM cw_licenses WHERE id=$1",[req.session.user.licenseId]);if(!check.rowCount||check.rows[0].status!=="activated"){req.session.destroy(()=>{});return res.status(403).json({error:"Your licence has been revoked. Contact the Owner."})}req.user=req.session.user;next()}catch(e){console.error("[CW SESSION CHECK]",e);res.status(503).json({error:"Could not verify licence status."})}}
 function requireRole(...roles){return(req,res,next)=>{if(!req.session.user)return res.status(401).json({error:"Sign in first."});if(!roles.includes(req.session.user.role))return res.status(403).json({error:"Your licence does not allow this action."});req.user=req.session.user;next()}}
