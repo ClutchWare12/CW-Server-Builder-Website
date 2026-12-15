@@ -6,14 +6,13 @@ const crypto = require("crypto");
 const path = require("path");
 const { Client, GatewayIntentBits, ChannelType, PermissionFlagsBits } = require("discord.js");
 
-const required = ["BOT_TOKEN","CLIENT_ID","DISCORD_CLIENT_SECRET","GUILD_ID","SESSION_SECRET","BASE_URL","ADMIN_ROLE_IDS"];
+const required = ["BOT_TOKEN","CLIENT_ID","DISCORD_CLIENT_SECRET","GUILD_ID","SESSION_SECRET","BASE_URL"];
 const missing = required.filter(k => !process.env[k]);
 if (missing.length) console.warn("[CW] Missing environment variables:", missing.join(", "));
 
 const app = express();
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 const baseUrl = (process.env.BASE_URL || "").replace(/\/$/, "");
-const adminRoles = (process.env.ADMIN_ROLE_IDS || "").split(",").map(x => x.trim()).filter(Boolean);
 const guildId = process.env.GUILD_ID;
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "100kb" }));
@@ -32,7 +31,7 @@ async function requireStaff(req,res,next){
     const guild=await client.guilds.fetch(guildId);
     const member=await guild.members.fetch(req.session.user.id);
     const isOwner=guild.ownerId===req.session.user.id;
-    const allowed=isOwner || member.roles.cache.some(role=>adminRoles.includes(role.id));
+    const allowed=isOwner || member.permissions.has(PermissionFlagsBits.Administrator);
     if(!allowed) return res.status(403).json({error:"This dashboard is restricted to authorised CW staff."});
     req.guild=guild; next();
   } catch(e){ console.error("[CW auth]",e.message); return res.status(403).json({error:"You must be a member of the configured CW Discord server."}); }
@@ -62,7 +61,7 @@ app.get("/api/me",requireLogin,async(req,res)=>{
   try {
     const guild=await client.guilds.fetch(guildId);
     const member=await guild.members.fetch(req.session.user.id);
-    const authorised=guild.ownerId===req.session.user.id || member.roles.cache.some(r=>adminRoles.includes(r.id));
+    const authorised=guild.ownerId===req.session.user.id || member.permissions.has(PermissionFlagsBits.Administrator);
     res.json({user:req.session.user,authorised,guild:{name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount}});
   } catch { res.json({user:req.session.user,authorised:false,guild:null}); }
 });
