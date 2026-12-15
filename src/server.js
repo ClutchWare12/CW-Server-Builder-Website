@@ -102,12 +102,12 @@ app.post("/auth/login",loginLimiter,async(req,res)=>{
 });
 app.get("/api/me",requireLogin,async(req,res)=>{try{if(!client.isReady())return res.json({authorised:false,guild:null,csrfToken:req.session.csrfToken,user:req.user});const guild=await client.guilds.fetch(guildId);res.json({authorised:true,csrfToken:req.session.csrfToken,user:req.user,guild:{name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount}})}catch{res.json({authorised:false,guild:null,csrfToken:req.session.csrfToken,user:req.user})}});
 app.post("/auth/logout",requireLogin,requireCsrf,(req,res)=>req.session.destroy(()=>res.json({ok:true})));
-app.get("/api/licenses",requireLogin,requireRole("owner"),async(req,res)=>{const q=await pool.query("SELECT l.id,l.role,l.status,l.created_at,l.activated_at,u.username AS activated_username FROM cw_licenses l LEFT JOIN cw_users u ON u.id=l.activated_by ORDER BY l.created_at DESC LIMIT 100");res.json({licenses:q.rows})});
-app.post("/api/licenses",requireLogin,requireCsrf,requireRole("owner"),async(req,res)=>{const role=String(req.body?.role||"").toLowerCase();if(!["owner","founder","admin","mod"].includes(role))return res.status(400).json({error:"Choose Owner, Founder, Admin or Moderator."});const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",part=()=>Array.from({length:4},()=>alphabet[crypto.randomInt(alphabet.length)]).join(""),key="CW-"+role.toUpperCase()+"-"+part()+"-"+part();try{await pool.query("INSERT INTO cw_licenses(key_hash,role,status,created_by) VALUES($1,$2,'active',$3)",[hash(key),role,req.user.id]);res.json({ok:true,key,role})}catch(e){console.error(e);res.status(500).json({error:"Could not create licence."})}});
-app.post("/api/licenses/:id/revoke",requireLogin,requireCsrf,requireRole("owner"),async(req,res)=>{const q=await pool.query("UPDATE cw_licenses SET status='revoked' WHERE id=$1 AND status<>'revoked' RETURNING id",[req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Licence not found."});res.json({ok:true})});
+app.get("/api/licenses",requireLogin,requireRole("owner","founder"),async(req,res)=>{const q=await pool.query("SELECT l.id,l.role,l.status,l.created_at,l.activated_at,u.username AS activated_username FROM cw_licenses l LEFT JOIN cw_users u ON u.id=l.activated_by ORDER BY l.created_at DESC LIMIT 100");res.json({licenses:q.rows})});
+app.post("/api/licenses",requireLogin,requireCsrf,requireRole("owner","founder"),async(req,res)=>{const role=String(req.body?.role||"").toLowerCase();if(!["owner","founder","admin","mod"].includes(role))return res.status(400).json({error:"Choose Owner, Founder, Admin or Moderator."});const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",part=()=>Array.from({length:4},()=>alphabet[crypto.randomInt(alphabet.length)]).join(""),key="CW-"+role.toUpperCase()+"-"+part()+"-"+part();try{await pool.query("INSERT INTO cw_licenses(key_hash,role,status,created_by) VALUES($1,$2,'active',$3)",[hash(key),role,req.user.id]);res.json({ok:true,key,role})}catch(e){console.error(e);res.status(500).json({error:"Could not create licence."})}});
+app.post("/api/licenses/:id/revoke",requireLogin,requireCsrf,requireRole("owner","founder"),async(req,res)=>{const q=await pool.query("UPDATE cw_licenses SET status='revoked' WHERE id=$1 AND status<>'revoked' RETURNING id",[req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Licence not found."});res.json({ok:true})});
 
 app.get("/api/mod/warnings",requireLogin,requireRole("owner","founder","admin","mod"),requireStaff,async(req,res)=>{try{const q=await pool.query("SELECT id,target_id,target_tag,actor_username,action,reason,created_at FROM cw_moderation_logs WHERE guild_id=$1 ORDER BY created_at DESC LIMIT 50",[guildId]);res.json({logs:q.rows})}catch(e){console.error("[CW MOD LOG]",e);res.status(500).json({error:"Could not load moderation logs."})}});
-app.post("/api/mod/action",requireLogin,requireCsrf,requireRole("owner","admin","mod"),requireStaff,async(req,res)=>{
+app.post("/api/mod/action",requireLogin,requireCsrf,requireRole("owner","founder","admin","mod"),requireStaff,async(req,res)=>{
  const targetId=String(req.body?.targetId||"").trim(),action=String(req.body?.action||"").toLowerCase(),reason=String(req.body?.reason||"").trim().slice(0,500)||"No reason provided";
  if(!/^\d{17,20}$/.test(targetId))return res.status(400).json({error:"Enter a valid Discord user ID."});
  if(!["warn","timeout","kick","ban"].includes(action))return res.status(400).json({error:"Choose a valid moderation action."});
@@ -126,7 +126,7 @@ app.post("/api/mod/action",requireLogin,requireCsrf,requireRole("owner","admin",
 });
 
 app.get("/api/status",requireLogin,requireRole("owner","founder","admin"),requireStaff,async(req,res)=>res.json({online:client.isReady(),guild:req.guild.name,memberCount:req.guild.memberCount,channels:req.guild.channels.cache.size,roles:req.guild.roles.cache.size}));
-app.get("/api/server",requireLogin,requireRole("owner","admin"),requireStaff,async(req,res)=>{
+app.get("/api/server",requireLogin,requireRole("owner","founder","admin"),requireStaff,async(req,res)=>{
  try{
   const guild=req.guild;
   await guild.channels.fetch();
@@ -141,7 +141,7 @@ app.get("/api/server",requireLogin,requireRole("owner","admin"),requireStaff,asy
   res.json({name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount,channelCount:guild.channels.cache.size,roleCount:roles.length,categories,uncategorised,roles,updatedAt:new Date().toISOString()});
  }catch(e){console.error("[CW SERVER VIEW]",e.message);res.status(500).json({error:"Could not load the live Discord server. Try refreshing."});}
 });
-app.get("/api/templates",requireLogin,requireRole("owner","admin"),requireStaff,(req,res)=>res.json([
+app.get("/api/templates",requireLogin,requireRole("owner","founder","admin"),requireStaff,(req,res)=>res.json([
   {id:"gaming",name:"Gaming Community",description:"Voice lounges, game rooms, LFG and community essentials."},
   {id:"community",name:"Community",description:"Welcome, announcements, chat, events and voice spaces."},
   {id:"support",name:"Support & Store",description:"Tickets, customer support, orders and staff areas."}
@@ -151,7 +151,7 @@ const templates={
  community:[["START HERE",["welcome","announcements","rules","introductions"]],["COMMUNITY",["general-chat","media","suggestions","polls"]],["VOICE",["General Voice","Events Voice"]],["STAFF",["staff-chat","staff-logs"]]],
  support:[["INFORMATION",["welcome","announcements","rules"]],["SUPPORT",["open-a-ticket","customer-chat","orders"]],["STAFF",["staff-chat","ticket-logs","order-logs"]]]
 };
-app.post("/api/build",requireLogin,requireCsrf,requireRole("owner","admin"),requireStaff,async(req,res)=>{
+app.post("/api/build",requireLogin,requireCsrf,requireRole("owner","founder","admin"),requireStaff,async(req,res)=>{
  const {categories,roles,confirmation}=req.body||{};
  if(confirmation!=="BUILD CW SERVER")return res.status(400).json({error:"Type BUILD CW SERVER to confirm."});
  if(!Array.isArray(categories)||categories.length<1||categories.length>25)return res.status(400).json({error:"Add between 1 and 25 categories."});
