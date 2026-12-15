@@ -28,6 +28,7 @@
    <label for="portalUsername">USERNAME</label><input id="portalUsername" autocomplete="username" placeholder="Your username" required>
    <label for="portalPassword">PASSWORD</label><input id="portalPassword" type="password" autocomplete="current-password" placeholder="Your password" required>
    <label for="portalAccessKey">SECURITY KEY</label><input id="portalAccessKey" type="password" autocomplete="off" placeholder="Your separate access key" required>
+   <label for="portalAuthCode">AUTHENTICATOR CODE</label><input id="portalAuthCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit app code" required>
    <button class="btn btn-primary full" type="submit">Unlock control centre <span>→</span></button><div id="loginError" class="error" role="alert"></div>
   </form><div class="login-foot"><i></i> Private credentials · Protected session</div>
  </section>
