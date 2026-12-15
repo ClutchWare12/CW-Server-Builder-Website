@@ -32,17 +32,32 @@ async function initialiseDatabase(){
  await pool.query(`CREATE TABLE IF NOT EXISTS cw_licenses(id BIGSERIAL PRIMARY KEY,key_hash TEXT UNIQUE NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),status TEXT NOT NULL DEFAULT 'active' CHECK(status IN('active','activated','revoked')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),activated_at TIMESTAMPTZ,created_by BIGINT,activated_by BIGINT,device_hash TEXT);
  CREATE TABLE IF NOT EXISTS cw_users(id BIGSERIAL PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),license_id BIGINT UNIQUE REFERENCES cw_licenses(id),device_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
  CREATE TABLE IF NOT EXISTS cw_moderation_logs(id BIGSERIAL PRIMARY KEY,guild_id TEXT NOT NULL,target_id TEXT NOT NULL,target_tag TEXT,actor_id BIGINT,actor_username TEXT NOT NULL,action TEXT NOT NULL,reason TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());`);
- // Only the permanent Owner bootstrap key is read from Render. Admin and Moderator keys are generated inside the Owner Licence Centre.
- const seedKeys=[["OWNER_LICENSE_KEY","owner"]];
- for(const [envName,role] of seedKeys){
-  const key=String(process.env[envName]||"").trim().toUpperCase();
-  if(!key)continue;
-  const expectedPrefix="CW-"+role.toUpperCase()+"-";
-  if(!key.startsWith(expectedPrefix)||!/^CW-(OWNER|ADMIN|MOD)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)){
-   console.warn("[CW] "+envName+" has an invalid licence key format.");
-   continue;
+ // Only the Owner bootstrap key is read from Render. Admin and Moderator keys are generated in the Owner Licence Centre.
+ const key=String(process.env.OWNER_LICENSE_KEY||"").trim().toUpperCase();
+ if(key){
+  if(!/^CW-OWNER-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)){
+   console.warn("[CW] OWNER_LICENSE_KEY has an invalid licence key format.");
+  }else{
+   const db=await pool.connect();
+   try{
+    await db.query("BEGIN");
+    const inserted=await db.query("INSERT INTO cw_licenses(key_hash,role,status) VALUES($1,'owner','active') ON CONFLICT(key_hash) DO NOTHING RETURNING id",[hash(key)]);
+    if(inserted.rowCount){
+     const owners=await db.query("SELECT u.id,u.device_hash,u.license_id FROM cw_users u JOIN cw_licenses old ON old.id=u.license_id WHERE u.role='owner' AND old.status='revoked' FOR UPDATE OF u");
+     if(owners.rowCount===1){
+      const owner=owners.rows[0],newLicenseId=inserted.rows[0].id;
+      await db.query("UPDATE cw_licenses SET status='activated',activated_at=NOW(),activated_by=$1,device_hash=$2 WHERE id=$3",[owner.id,owner.device_hash,newLicenseId]);
+      await db.query("UPDATE cw_users SET license_id=$1 WHERE id=$2",[newLicenseId,owner.id]);
+      console.log("[CW] Existing Owner account re-linked to the new bootstrap licence.");
+     }else if(owners.rowCount>1){
+      console.warn("[CW] Owner recovery skipped: more than one revoked Owner account was found.");
+     }
+    }else{
+     await db.query("UPDATE cw_licenses SET status=CASE WHEN activated_by IS NOT NULL THEN 'activated' ELSE 'active' END WHERE key_hash=$1 AND role='owner' AND status='revoked'",[hash(key)]);
+    }
+    await db.query("COMMIT");
+   }catch(e){await db.query("ROLLBACK");throw e}finally{db.release()}
   }
-  await pool.query("INSERT INTO cw_licenses(key_hash,role,status) VALUES($1,$2,$3) ON CONFLICT(key_hash) DO UPDATE SET status=CASE WHEN cw_licenses.activated_by IS NOT NULL THEN 'activated' ELSE 'active' END WHERE cw_licenses.role='owner' AND cw_licenses.status='revoked'",[hash(key),role,"active"]);
  }
 }
 async function requireLogin(req,res,next){if(!req.session.user)return res.status(401).json({error:"Sign in first."});try{const check=await pool.query("SELECT status FROM cw_licenses WHERE id=$1",[req.session.user.licenseId]);if(!check.rowCount||check.rows[0].status!=="activated"){req.session.destroy(()=>{});return res.status(403).json({error:"Your licence has been revoked. Contact the Owner."})}req.user=req.session.user;next()}catch(e){console.error("[CW SESSION CHECK]",e);res.status(503).json({error:"Could not verify licence status."})}}
