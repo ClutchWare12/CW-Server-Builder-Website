@@ -33,9 +33,9 @@ async function initialiseDatabase(){
  CREATE TABLE IF NOT EXISTS cw_users(id BIGSERIAL PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','admin','mod')),license_id BIGINT UNIQUE REFERENCES cw_licenses(id),device_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
  CREATE TABLE IF NOT EXISTS cw_moderation_logs(id BIGSERIAL PRIMARY KEY,guild_id TEXT NOT NULL,target_id TEXT NOT NULL,target_tag TEXT,actor_id BIGINT,actor_username TEXT NOT NULL,action TEXT NOT NULL,reason TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
  ALTER TABLE cw_licenses DROP CONSTRAINT IF EXISTS cw_licenses_role_check;
- ALTER TABLE cw_licenses ADD CONSTRAINT cw_licenses_role_check CHECK(role IN('owner','founder','admin','mod'));
+ ALTER TABLE cw_licenses ADD CONSTRAINT cw_licenses_role_check CHECK(role IN('owner','founder','cofounder','admin','mod'));
  ALTER TABLE cw_users DROP CONSTRAINT IF EXISTS cw_users_role_check;
- ALTER TABLE cw_users ADD CONSTRAINT cw_users_role_check CHECK(role IN('owner','founder','admin','mod'));`);
+ ALTER TABLE cw_users ADD CONSTRAINT cw_users_role_check CHECK(role IN('owner','founder','cofounder','admin','mod'));`);
  // Only the Owner bootstrap key is read from Render. Admin and Moderator keys are generated in the Owner Licence Centre.
  const key=String(process.env.OWNER_LICENSE_KEY||"").trim().toUpperCase();
  if(key){
@@ -70,12 +70,12 @@ async function requireCsrf(req,res,next){const a=String(req.get("x-cw-csrf-token
 async function requireStaff(req,res,next){if(!req.session.user)return res.status(401).json({error:"Sign in first."});try{if(!client.isReady())return res.status(503).json({error:"The CW builder bot is starting. Try again shortly."});req.guild=await client.guilds.fetch(guildId);next()}catch(e){console.error("[CW SERVER]",e.message);res.status(503).json({error:"The builder bot cannot access the configured server. Check GUILD_ID and make sure the bot has joined your server."})}}
 app.post("/auth/activate",loginLimiter,async(req,res)=>{
  const key=String(req.body?.licenseKey||"").trim().toUpperCase(),username=String(req.body?.username||"").trim(),password=String(req.body?.password||"");
- if(!/^CW-(OWNER|FOUNDER|ADMIN|MOD)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key))return res.status(400).json({error:"Enter a valid CW licence key."});
+ if(!/^CW-(OWNER|FOUNDER|COFOUNDER|ADMIN|MOD)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key))return res.status(400).json({error:"Enter a valid CW licence key."});
  if(!/^[a-zA-Z0-9_.-]{3,24}$/.test(username))return res.status(400).json({error:"Username must be 3–24 characters and use letters, numbers, dots, underscores or hyphens."});
  if(password.length<12||password.length>128)return res.status(400).json({error:"Password must be at least 12 characters."});
  const token=crypto.randomBytes(32).toString("hex"),deviceHash=hash(token),db=await pool.connect();
  try{await db.query("BEGIN");const q=await db.query("SELECT * FROM cw_licenses WHERE key_hash=$1 AND status='active' FOR UPDATE",[hash(key)]);if(!q.rowCount){await db.query("ROLLBACK");return res.status(400).json({error:"Licence is invalid, already activated or revoked."})}
- const lic=q.rows[0],type=key.startsWith("CW-OWNER-")?"owner":key.startsWith("CW-FOUNDER-")?"founder":key.startsWith("CW-ADMIN-")?"admin":"mod";if(lic.role!==type){await db.query("ROLLBACK");return res.status(400).json({error:"Licence type mismatch."})}
+ const lic=q.rows[0],type=key.startsWith("CW-OWNER-")?"owner":key.startsWith("CW-FOUNDER-")?"founder":key.startsWith("CW-COFOUNDER-")?"cofounder":key.startsWith("CW-ADMIN-")?"admin":"mod";if(lic.role!==type){await db.query("ROLLBACK");return res.status(400).json({error:"Licence type mismatch."})}
  const passHash=await bcrypt.hash(password,12),created=await db.query("INSERT INTO cw_users(username,password_hash,role,license_id,device_hash) VALUES($1,$2,$3,$4,$5) RETURNING id,username,role,license_id",[username,passHash,lic.role,lic.id,deviceHash]);
  await db.query("UPDATE cw_licenses SET status='activated',activated_at=NOW(),activated_by=$1,device_hash=$2 WHERE id=$3",[created.rows[0].id,deviceHash,lic.id]);await db.query("COMMIT");setDeviceCookie(res,token,created.rows[0].username);
  req.session.regenerate(err=>{if(err)return res.status(500).json({error:"Account activated. Please sign in."});req.session.user={id:created.rows[0].id,username:created.rows[0].username,role:created.rows[0].role,licenseId:created.rows[0].license_id};req.session.csrfToken=crypto.randomBytes(32).toString("hex");req.session.save(e=>e?res.status(500).json({error:"Account activated. Please sign in."}):res.json({ok:true,role:lic.role}))});
@@ -103,11 +103,11 @@ app.post("/auth/login",loginLimiter,async(req,res)=>{
 app.get("/api/me",requireLogin,async(req,res)=>{try{if(!client.isReady())return res.json({authorised:false,guild:null,csrfToken:req.session.csrfToken,user:req.user});const guild=await client.guilds.fetch(guildId);res.json({authorised:true,csrfToken:req.session.csrfToken,user:req.user,guild:{name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount}})}catch{res.json({authorised:false,guild:null,csrfToken:req.session.csrfToken,user:req.user})}});
 app.post("/auth/logout",requireLogin,requireCsrf,(req,res)=>req.session.destroy(()=>res.json({ok:true})));
 app.get("/api/licenses",requireLogin,requireRole("owner","founder"),async(req,res)=>{const q=await pool.query("SELECT l.id,l.role,l.status,l.created_at,l.activated_at,u.username AS activated_username FROM cw_licenses l LEFT JOIN cw_users u ON u.id=l.activated_by ORDER BY l.created_at DESC LIMIT 100");res.json({licenses:q.rows})});
-app.post("/api/licenses",requireLogin,requireCsrf,requireRole("owner","founder"),async(req,res)=>{const role=String(req.body?.role||"").toLowerCase();if(!["owner","founder","admin","mod"].includes(role))return res.status(400).json({error:"Choose Owner, Founder, Admin or Moderator."});const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",part=()=>Array.from({length:4},()=>alphabet[crypto.randomInt(alphabet.length)]).join(""),key="CW-"+role.toUpperCase()+"-"+part()+"-"+part();try{await pool.query("INSERT INTO cw_licenses(key_hash,role,status,created_by) VALUES($1,$2,'active',$3)",[hash(key),role,req.user.id]);res.json({ok:true,key,role})}catch(e){console.error(e);res.status(500).json({error:"Could not create licence."})}});
+app.post("/api/licenses",requireLogin,requireCsrf,requireRole("owner","founder"),async(req,res)=>{const role=String(req.body?.role||"").toLowerCase();if(!["owner","founder","cofounder","admin","mod"].includes(role))return res.status(400).json({error:"Choose Owner, Founder, Co-Founder, Admin or Moderator."});const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",part=()=>Array.from({length:4},()=>alphabet[crypto.randomInt(alphabet.length)]).join(""),key="CW-"+role.toUpperCase()+"-"+part()+"-"+part();try{await pool.query("INSERT INTO cw_licenses(key_hash,role,status,created_by) VALUES($1,$2,'active',$3)",[hash(key),role,req.user.id]);res.json({ok:true,key,role})}catch(e){console.error(e);res.status(500).json({error:"Could not create licence."})}});
 app.post("/api/licenses/:id/revoke",requireLogin,requireCsrf,requireRole("owner","founder"),async(req,res)=>{const q=await pool.query("UPDATE cw_licenses SET status='revoked' WHERE id=$1 AND status<>'revoked' RETURNING id",[req.params.id]);if(!q.rowCount)return res.status(404).json({error:"Licence not found."});res.json({ok:true})});
 
-app.get("/api/mod/warnings",requireLogin,requireRole("owner","founder","admin","mod"),requireStaff,async(req,res)=>{try{const q=await pool.query("SELECT id,target_id,target_tag,actor_username,action,reason,created_at FROM cw_moderation_logs WHERE guild_id=$1 ORDER BY created_at DESC LIMIT 50",[guildId]);res.json({logs:q.rows})}catch(e){console.error("[CW MOD LOG]",e);res.status(500).json({error:"Could not load moderation logs."})}});
-app.post("/api/mod/action",requireLogin,requireCsrf,requireRole("owner","founder","admin","mod"),requireStaff,async(req,res)=>{
+app.get("/api/mod/warnings",requireLogin,requireRole("owner","founder","cofounder","admin","mod"),requireStaff,async(req,res)=>{try{const q=await pool.query("SELECT id,target_id,target_tag,actor_username,action,reason,created_at FROM cw_moderation_logs WHERE guild_id=$1 ORDER BY created_at DESC LIMIT 50",[guildId]);res.json({logs:q.rows})}catch(e){console.error("[CW MOD LOG]",e);res.status(500).json({error:"Could not load moderation logs."})}});
+app.post("/api/mod/action",requireLogin,requireCsrf,requireRole("owner","founder","cofounder","admin","mod"),requireStaff,async(req,res)=>{
  const targetId=String(req.body?.targetId||"").trim(),action=String(req.body?.action||"").toLowerCase(),reason=String(req.body?.reason||"").trim().slice(0,500)||"No reason provided";
  if(!/^\d{17,20}$/.test(targetId))return res.status(400).json({error:"Enter a valid Discord user ID."});
  if(!["warn","timeout","kick","ban"].includes(action))return res.status(400).json({error:"Choose a valid moderation action."});
@@ -125,8 +125,8 @@ app.post("/api/mod/action",requireLogin,requireCsrf,requireRole("owner","founder
  }catch(e){console.error("[CW MOD ACTION]",e);res.status(500).json({error:"Moderation action failed. Check bot permissions and role position."})}
 });
 
-app.get("/api/status",requireLogin,requireRole("owner","founder","admin"),requireStaff,async(req,res)=>res.json({online:client.isReady(),guild:req.guild.name,memberCount:req.guild.memberCount,channels:req.guild.channels.cache.size,roles:req.guild.roles.cache.size}));
-app.get("/api/server",requireLogin,requireRole("owner","founder","admin"),requireStaff,async(req,res)=>{
+app.get("/api/status",requireLogin,requireRole("owner","founder","cofounder","admin"),requireStaff,async(req,res)=>res.json({online:client.isReady(),guild:req.guild.name,memberCount:req.guild.memberCount,channels:req.guild.channels.cache.size,roles:req.guild.roles.cache.size}));
+app.get("/api/server",requireLogin,requireRole("owner","founder","cofounder","admin"),requireStaff,async(req,res)=>{
  try{
   const guild=req.guild;
   await guild.channels.fetch();
@@ -141,7 +141,7 @@ app.get("/api/server",requireLogin,requireRole("owner","founder","admin"),requir
   res.json({name:guild.name,icon:guild.iconURL({size:128}),memberCount:guild.memberCount,channelCount:guild.channels.cache.size,roleCount:roles.length,categories,uncategorised,roles,updatedAt:new Date().toISOString()});
  }catch(e){console.error("[CW SERVER VIEW]",e.message);res.status(500).json({error:"Could not load the live Discord server. Try refreshing."});}
 });
-app.get("/api/templates",requireLogin,requireRole("owner","founder","admin"),requireStaff,(req,res)=>res.json([
+app.get("/api/templates",requireLogin,requireRole("owner","founder","cofounder","admin"),requireStaff,(req,res)=>res.json([
   {id:"gaming",name:"Gaming Community",description:"Voice lounges, game rooms, LFG and community essentials."},
   {id:"community",name:"Community",description:"Welcome, announcements, chat, events and voice spaces."},
   {id:"support",name:"Support & Store",description:"Tickets, customer support, orders and staff areas."}
@@ -151,7 +151,7 @@ const templates={
  community:[["START HERE",["welcome","announcements","rules","introductions"]],["COMMUNITY",["general-chat","media","suggestions","polls"]],["VOICE",["General Voice","Events Voice"]],["STAFF",["staff-chat","staff-logs"]]],
  support:[["INFORMATION",["welcome","announcements","rules"]],["SUPPORT",["open-a-ticket","customer-chat","orders"]],["STAFF",["staff-chat","ticket-logs","order-logs"]]]
 };
-app.post("/api/build",requireLogin,requireCsrf,requireRole("owner","founder","admin"),requireStaff,async(req,res)=>{
+app.post("/api/build",requireLogin,requireCsrf,requireRole("owner","founder","cofounder","admin"),requireStaff,async(req,res)=>{
  const {categories,roles,confirmation}=req.body||{};
  if(confirmation!=="BUILD CW SERVER")return res.status(400).json({error:"Type BUILD CW SERVER to confirm."});
  if(!Array.isArray(categories)||categories.length<1||categories.length>25)return res.status(400).json({error:"Add between 1 and 25 categories."});
