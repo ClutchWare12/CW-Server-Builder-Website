@@ -86,7 +86,7 @@ $("modForm").addEventListener("submit",async e=>{
 $("refreshMod").addEventListener("click",loadModeration);
 async function refreshLiveServer(){const btn=$("refreshServer");btn.disabled=true;btn.textContent="Loading…";$("liveServerStatus").textContent="Fetching your Discord server…";try{renderLiveServer(await api("/api/server"))}catch(e){$("liveServerStatus").textContent=e.message}finally{btn.disabled=false;btn.textContent="↻ Refresh"}}
 async function init(){
- try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";currentRole=role;if(["owner","founder","cofounder"].includes(role)){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(["owner","founder","cofounder","admin","mod"].includes(role)){$("moderation").classList.remove("hidden");$("modNav").classList.remove("hidden");loadModeration()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("liveNav").classList.add("hidden");$("denied").classList.add("hidden");}
+ try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";currentRole=role;installBlueprintLibrary();if(["owner","founder","cofounder"].includes(role)){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(["owner","founder","cofounder","admin","mod"].includes(role)){$("moderation").classList.remove("hidden");$("modNav").classList.remove("hidden");loadModeration()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("liveNav").classList.add("hidden");$("denied").classList.add("hidden");}
  if(!authorised){$("denied").classList.remove("hidden");return}
  const s=await api("/api/status");$("botStatus").textContent=s.online?"ONLINE":"OFFLINE";$("members").textContent=Number(s.memberCount||0).toLocaleString();$("channels").textContent=s.channels;$("roles").textContent=s.roles;await refreshLiveServer();
  }catch(e){$("landing").classList.remove("hidden");if(e.message!=="Failed to fetch")$("loginError").textContent=e.message}
@@ -125,3 +125,21 @@ $("confirmBuild").addEventListener("click",async()=>{
  finally{btn.disabled=false;btn.innerHTML='Confirm and build <span>→</span>'}
 });
 loadPreset("gaming");init();setInterval(()=>{if(authorised&&!document.hidden)refreshLiveServer()},45000);
+
+function installBlueprintLibrary(){
+ if(!["owner","founder","cofounder","admin"].includes(currentRole))return;
+ const key="cw-blueprints-v1";
+ const panel=make("section","panel");panel.id="blueprintLibrary";
+ const heading=make("div","panel-heading"),intro=make("div");intro.append(make("h2","","Blueprint Library"),make("p","","Save and reload drafts on this browser. Nothing is applied to Discord automatically."));heading.append(intro);panel.append(heading);
+ const name=make("input");name.placeholder="Blueprint name";name.maxLength=80;
+ const save=make("button","btn btn-primary","Save current blueprint"),list=make("div","license-list"),status=make("p","muted");
+ panel.append(name,save,status,list);document.querySelector(".studio-live-layout").after(panel);
+ const nav=make("a","side-link","▤ Blueprint Library");nav.href="#blueprintLibrary";document.querySelector(".side-bottom").before(nav);
+ function read(){try{const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v:[]}catch{return []}}
+ function write(v){try{localStorage.setItem(key,JSON.stringify(v));return true}catch{status.textContent="Browser storage unavailable.";return false}}
+ function draw(){list.replaceChildren();const items=read();if(!items.length)list.append(make("p","muted","No saved blueprints yet."));
+ items.forEach((item,i)=>{const row=make("div","license-row"),info=make("div","license-info"),load=make("button","btn btn-secondary","Load draft"),remove=make("button","remove-btn","Delete");info.append(make("strong","",item.name),make("small","",new Date(item.date).toLocaleString()));row.append(info,load,remove);list.append(row);
+ load.onclick=()=>{if(!confirm("Replace the current draft with this saved blueprint?"))return;$("roleEditor").replaceChildren();$("categoryEditor").replaceChildren();item.roles.forEach(r=>addRole(r.name,r.color));item.categories.forEach(c=>addCategory(c.name,c.textChannels.slice(),c.voiceChannels.slice(),c.allowedRoles.slice()));document.querySelectorAll(".template").forEach(b=>b.classList.remove("active"));refreshPreview();$("builder").scrollIntoView();};
+ remove.onclick=()=>{if(confirm("Delete this saved draft?")){const v=read();v.splice(i,1);if(write(v))draw()}};});}
+ save.onclick=()=>{const n=name.value.trim();if(!n){status.textContent="Enter a blueprint name.";return}const v=read();if(v.length>=30){status.textContent="Maximum 30 saved drafts.";return}v.unshift({name:n,date:new Date().toISOString(),roles:readRoles(),categories:readLayout()});if(write(v)){status.textContent="Draft saved on this browser.";name.value="";draw()}};draw();
+}
