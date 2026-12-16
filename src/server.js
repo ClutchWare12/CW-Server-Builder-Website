@@ -199,13 +199,34 @@ app.post("/api/manage/announcement",requireLogin,requireCsrf,manageRoles,require
 
 const cwBotNames=["ticket","announcement","giveaway","vouch","order","welcome"];
 const cwBotStatus=new Map();
+
+const cwBotJobs=new Map();
+const cwActions={ticket:["list","close"],announcement:["list","send","schedule"],giveaway:["list","end"],vouch:["list"],order:["list"],welcome:["list","preview"]};
+app.post("/api/bots/:bot/result",(req,res)=>{
+ const bot=req.params.bot,secret=process.env["CW_BRIDGE_"+bot.toUpperCase()];
+ if(!cwBotNames.includes(bot)||!secret||secret.length<32||!crypto.timingSafeEqual(Buffer.from(hash(req.headers.authorization||"")),Buffer.from(hash("Bearer "+secret))))return res.sendStatus(401);
+ const job=cwBotJobs.get(req.body?.id);if(!job||job.bot!==bot||job.state!=="running")return res.sendStatus(404);
+ job.state=req.body.ok===true?"done":"failed";job.result=req.body.result;res.json({ok:true});
+});
+app.post("/api/bots/:bot/jobs",requireLogin,requireCsrf,requireRole("owner","founder"),(req,res)=>{
+ const bot=req.params.bot,{action,args}=req.body||{};
+ if(!cwActions[bot]?.includes(action))return res.status(400).json({error:"Unsupported action"});
+ if(!cwBotStatus.get(bot)?.ready||Date.now()-cwBotStatus.get(bot).lastSeen>180000)return res.status(409).json({error:"Bot is not connected"});
+ for(const [id,j] of cwBotJobs)if(Date.now()-j.created>600000)cwBotJobs.delete(id);
+ if(cwBotJobs.size>=100)return res.status(429).json({error:"Too many jobs"});
+ const id=crypto.randomUUID();cwBotJobs.set(id,{id,bot,action,args:args||{},actor:String(req.user.username),created:Date.now(),state:"queued"});res.json({id});
+});
+app.get("/api/bot-jobs/:id",requireLogin,requireRole("owner","founder"),(req,res)=>{
+ const job=cwBotJobs.get(req.params.id);if(!job)return res.sendStatus(404);res.json(job);
+});
+
 app.post("/api/bots/:bot/heartbeat",(req,res)=>{
  const bot=req.params.bot,secret=process.env["CW_BRIDGE_"+bot.toUpperCase()];
  if(!cwBotNames.includes(bot)||!secret||secret.length<32||!crypto.timingSafeEqual(Buffer.from(hash(req.headers.authorization||"")),Buffer.from(hash("Bearer "+secret))))return res.sendStatus(401);
  const {ready,guild,tag}=req.body||{};
  if(String(guild)!==String(guildId))return res.sendStatus(403);
  cwBotStatus.set(bot,{ready:ready===true,tag:String(tag||"").slice(0,100),lastSeen:Date.now()});
- res.json({ok:true});
+ const job=[...cwBotJobs.values()].find(j=>j.bot===bot&&j.state==="queued"&&Date.now()-j.created<120000);if(job)job.state="running";res.json({ok:true,job:job||null});
 });
 app.get("/api/bots",requireLogin,requireRole("owner","founder","cofounder","admin"),(req,res)=>{
  res.json(cwBotNames.map(name=>{const s=cwBotStatus.get(name);return {name,configured:!!process.env["CW_BRIDGE_"+name.toUpperCase()],lastSeen:s?.lastSeen||null,tag:s?.tag||"",online:!!(s?.ready&&Date.now()-s.lastSeen<180000)}}));
