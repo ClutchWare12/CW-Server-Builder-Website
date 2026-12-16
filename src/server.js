@@ -173,6 +173,29 @@ app.post("/api/build",requireLogin,requireCsrf,requireRole("owner","founder","co
   res.json({ok:true,created,message:"Setup applied. Roles, categories, channels and selected category access have been configured. Existing unrelated channels were left untouched."});
  }catch(e){console.error("[CW BUILD]",e);res.status(500).json({error:"Discord could not finish setup. Ensure the bot has Manage Channels and Manage Roles, and its bot role is above the roles it needs to manage."});}
 });
+
+const manageRoles = requireRole("owner","founder");
+app.get("/api/manage/snapshot",requireLogin,manageRoles,requireStaff,async(req,res)=>{
+ try{await req.guild.channels.fetch();await req.guild.roles.fetch();
+ res.json({guildId:req.guild.id,name:req.guild.name,createdAt:new Date().toISOString(),channels:[...req.guild.channels.cache.values()].map(c=>({id:c.id,name:c.name,type:c.type,parentId:c.parentId,position:c.position,overwrites:c.permissionOverwrites?.cache.map(o=>({id:o.id,type:o.type,allow:o.allow.bitfield.toString(),deny:o.deny.bitfield.toString()}))||[]})),roles:[...req.guild.roles.cache.values()].map(r=>({id:r.id,name:r.name,color:r.hexColor,position:r.position,permissions:r.permissions.bitfield.toString(),managed:r.managed}))});
+ }catch(e){res.status(500).json({error:"Could not fetch server snapshot."})}
+});
+app.post("/api/manage/edit",requireLogin,requireCsrf,manageRoles,requireStaff,async(req,res)=>{
+ const {kind,id,name,color,parentId}=req.body||{};
+ if(!/^\d{17,20}$/.test(String(id))||typeof name!=="string"||!name.trim()||name.length>90)return res.status(400).json({error:"Invalid ID or name."});
+ try{
+ if(kind==="channel"){const c=await req.guild.channels.fetch(id);if(!c||!c.manageable||c.isThread())return res.status(403).json({error:"Channel cannot be managed."});const opts={name:name.trim()};if(parentId!==undefined){if(c.type===ChannelType.GuildCategory)return res.status(400).json({error:"Cannot move a category into another category."});if(parentId!==null){const parent=await req.guild.channels.fetch(parentId);if(!parent||parent.type!==ChannelType.GuildCategory)return res.status(400).json({error:"Invalid category."});}opts.parent=parentId;opts.lockPermissions=false;}await c.edit(opts,"CW portal: "+req.user.username);}
+ else if(kind==="role"){const role=await req.guild.roles.fetch(id);if(!role||role.id===req.guild.id||role.managed||!role.editable)return res.status(403).json({error:"Role cannot be edited."});if(!/^#[0-9a-fA-F]{6}$/.test(color))return res.status(400).json({error:"Invalid colour."});await role.edit({name:name.trim(),color,reason:"CW portal: "+req.user.username});}
+ else return res.status(400).json({error:"Invalid action."});
+ res.json({ok:true,message:"Changes applied."});
+ }catch(e){res.status(400).json({error:"Discord rejected the change. Check bot permissions."})}
+});
+app.post("/api/manage/announcement",requireLogin,requireCsrf,manageRoles,requireStaff,async(req,res)=>{
+ const {id,title,description}=req.body||{};
+ if(!/^\d{17,20}$/.test(String(id))||typeof title!=="string"||!title.trim()||title.length>256||typeof description!=="string"||!description.trim()||description.length>4000)return res.status(400).json({error:"Enter a valid channel, title and message."});
+ try{const c=await req.guild.channels.fetch(id);if(!c||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(c.type))return res.status(400).json({error:"Choose a text channel."});await c.send({embeds:[{title,description,color:0x168dff}],allowedMentions:{parse:[]}});res.json({ok:true,message:"Announcement sent by the builder bot."});}catch(e){res.status(400).json({error:"Could not send announcement. Check channel permissions."})}
+});
+
 app.get("/health",(req,res)=>res.json({ok:true,bot:client.isReady()}));
 const port=process.env.PORT||3000;
 initialiseDatabase().then(()=>app.listen(port,()=>console.log("[CW] Server Builder dashboard listening on "+port))).catch(e=>{console.error("[CW] Database initialisation failed:",e);process.exit(1)});
