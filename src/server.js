@@ -196,6 +196,21 @@ app.post("/api/manage/announcement",requireLogin,requireCsrf,manageRoles,require
  try{const c=await req.guild.channels.fetch(id);if(!c||![ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(c.type))return res.status(400).json({error:"Choose a text channel."});await c.send({embeds:[{title,description,color:0x168dff}],allowedMentions:{parse:[]}});res.json({ok:true,message:"Announcement sent by the builder bot."});}catch(e){res.status(400).json({error:"Could not send announcement. Check channel permissions."})}
 });
 
+
+const cwBotNames=["ticket","announcement","giveaway","vouch","order","welcome"];
+const cwBotStatus=new Map();
+app.post("/api/bots/:bot/heartbeat",(req,res)=>{
+ const bot=req.params.bot,secret=process.env["CW_BRIDGE_"+bot.toUpperCase()];
+ if(!cwBotNames.includes(bot)||!secret||secret.length<32||!crypto.timingSafeEqual(Buffer.from(hash(req.headers.authorization||"")),Buffer.from(hash("Bearer "+secret))))return res.sendStatus(401);
+ const {ready,guild,tag}=req.body||{};
+ if(String(guild)!==String(guildId))return res.sendStatus(403);
+ cwBotStatus.set(bot,{ready:ready===true,tag:String(tag||"").slice(0,100),lastSeen:Date.now()});
+ res.json({ok:true});
+});
+app.get("/api/bots",requireLogin,requireRole("owner","founder","cofounder","admin"),(req,res)=>{
+ res.json(cwBotNames.map(name=>{const s=cwBotStatus.get(name);return {name,configured:!!process.env["CW_BRIDGE_"+name.toUpperCase()],lastSeen:s?.lastSeen||null,tag:s?.tag||"",online:!!(s?.ready&&Date.now()-s.lastSeen<180000)}}));
+});
+
 app.get("/health",(req,res)=>res.json({ok:true,bot:client.isReady()}));
 const port=process.env.PORT||3000;
 initialiseDatabase().then(()=>app.listen(port,()=>console.log("[CW] Server Builder dashboard listening on "+port))).catch(e=>{console.error("[CW] Database initialisation failed:",e);process.exit(1)});
