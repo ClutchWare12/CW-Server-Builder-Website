@@ -86,7 +86,7 @@ $("modForm").addEventListener("submit",async e=>{
 $("refreshMod").addEventListener("click",loadModeration);
 async function refreshLiveServer(){const btn=$("refreshServer");btn.disabled=true;btn.textContent="Loading…";$("liveServerStatus").textContent="Fetching your Discord server…";try{renderLiveServer(await api("/api/server"))}catch(e){$("liveServerStatus").textContent=e.message}finally{btn.disabled=false;btn.textContent="↻ Refresh"}}
 async function init(){
- try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";currentRole=role;installBlueprintLibrary();if(["owner","founder","cofounder"].includes(role)){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(["owner","founder","cofounder","admin","mod"].includes(role)){$("moderation").classList.remove("hidden");$("modNav").classList.remove("hidden");loadModeration()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("liveNav").classList.add("hidden");$("denied").classList.add("hidden");}
+ try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";currentRole=role;installBlueprintLibrary();installManagement();if(["owner","founder","cofounder"].includes(role)){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(["owner","founder","cofounder","admin","mod"].includes(role)){$("moderation").classList.remove("hidden");$("modNav").classList.remove("hidden");loadModeration()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("liveNav").classList.add("hidden");$("denied").classList.add("hidden");}
  if(!authorised){$("denied").classList.remove("hidden");return}
  const s=await api("/api/status");$("botStatus").textContent=s.online?"ONLINE":"OFFLINE";$("members").textContent=Number(s.memberCount||0).toLocaleString();$("channels").textContent=s.channels;$("roles").textContent=s.roles;await refreshLiveServer();
  }catch(e){$("landing").classList.remove("hidden");if(e.message!=="Failed to fetch")$("loginError").textContent=e.message}
@@ -142,4 +142,28 @@ function installBlueprintLibrary(){
  load.onclick=()=>{if(!confirm("Replace the current draft with this saved blueprint?"))return;$("roleEditor").replaceChildren();$("categoryEditor").replaceChildren();item.roles.forEach(r=>addRole(r.name,r.color));item.categories.forEach(c=>addCategory(c.name,c.textChannels.slice(),c.voiceChannels.slice(),c.allowedRoles.slice()));document.querySelectorAll(".template").forEach(b=>b.classList.remove("active"));refreshPreview();$("builder").scrollIntoView();};
  remove.onclick=()=>{if(confirm("Delete this saved draft?")){const v=read();v.splice(i,1);if(write(v))draw()}};});}
  save.onclick=()=>{const n=name.value.trim();if(!n){status.textContent="Enter a blueprint name.";return}const v=read();if(v.length>=30){status.textContent="Maximum 30 saved drafts.";return}v.unshift({name:n,date:new Date().toISOString(),roles:readRoles(),categories:readLayout()});if(write(v)){status.textContent="Draft saved on this browser.";name.value="";draw()}};draw();
+}
+
+function installManagement(){
+ if(!["owner","founder"].includes(currentRole))return;
+ const root=document.querySelector(".workspace"),side=document.querySelector(".side-bottom");
+ function panel(id,title,desc){const el=make("section","panel");el.id=id;const h=make("div","panel-heading"),d=make("div");d.append(make("h2","",title),make("p","",desc));h.append(d);el.append(h);root.querySelector("footer").before(el);const nav=make("a","side-link",title);nav.href="#"+id;side.before(nav);return el}
+ function field(parent,label,tag="input"){const l=make("label","",label),e=make(tag);l.append(e);parent.append(l);return e}
+ function button(parent,label,fn){const b=make("button","btn btn-primary",label);b.type="button";parent.append(b);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message)}finally{b.disabled=false}};return b}
+ function options(el,items){el.replaceChildren();items.forEach(i=>{const o=make("option","",i.name);o.value=i.id;el.append(o)})}
+ const ch=panel("channelManager","Channel Manager","Rename or move existing channels. Existing permission overwrites are retained.");
+ const cs=field(ch,"Channel","select"),cn=field(ch,"New name"),cp=field(ch,"Category","select");
+ const ro=panel("roleManager","Role Manager","Edit existing role names and colours.");
+ const rs=field(ro,"Role","select"),rn=field(ro,"New name"),rc=field(ro,"Colour");rc.type="color";
+ const an=panel("announcementStudio","Announcement Studio","Send an embed using the connected builder bot.");
+ const as=field(an,"Destination","select"),at=field(an,"Title"),ad=field(an,"Message","textarea");at.maxLength=256;ad.maxLength=4000;
+ const bk=panel("serverBackups","Server Backups","Download a read-only JSON snapshot of roles, channels and permission overwrites. Does not include messages or automatic restore.");
+ let snapshot;
+ async function refresh(){snapshot=await api("/api/manage/snapshot");options(cs,snapshot.channels.filter(c=>![10,11,12].includes(c.type)));options(cp,[{id:"",name:"No category"},...snapshot.channels.filter(c=>c.type===4)]);options(rs,snapshot.roles.filter(r=>!r.managed&&r.id!==snapshot.guildId));options(as,snapshot.channels.filter(c=>[0,5].includes(c.type)));cs.onchange();rs.onchange()}
+ cs.onchange=()=>{const c=snapshot?.channels.find(c=>c.id===cs.value);cn.value=c?.name||"";cp.value=c?.parentId||"";cp.disabled=c?.type===4};
+ rs.onchange=()=>{const r=snapshot?.roles.find(r=>r.id===rs.value);rn.value=r?.name||"";rc.value=r?.color||"#000000"};
+ button(ch,"Refresh channels",refresh);button(ch,"Apply channel changes",async()=>{if(!confirm("Apply changes to this Discord channel?"))return;await api("/api/manage/edit",{method:"POST",body:JSON.stringify({kind:"channel",id:cs.value,name:cn.value,...(!cp.disabled?{parentId:cp.value||null}:{})})});await refresh();await refreshLiveServer();alert("Channel updated.")});
+ button(ro,"Refresh roles",refresh);button(ro,"Apply role changes",async()=>{if(!confirm("Apply changes to this Discord role?"))return;await api("/api/manage/edit",{method:"POST",body:JSON.stringify({kind:"role",id:rs.value,name:rn.value,color:rc.value})});await refresh();await refreshLiveServer();alert("Role updated.")});
+ button(an,"Refresh destinations",refresh);button(an,"Send announcement",async()=>{if(!confirm("Send this announcement to the selected channel?"))return;await api("/api/manage/announcement",{method:"POST",body:JSON.stringify({id:as.value,title:at.value,description:ad.value})});alert("Announcement sent.")});
+ button(bk,"Download server snapshot",async()=>{const data=await api("/api/manage/snapshot"),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"})),a=make("a");a.href=url;a.download="cw-server-"+Date.now()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 }
