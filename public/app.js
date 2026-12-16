@@ -86,7 +86,7 @@ $("modForm").addEventListener("submit",async e=>{
 $("refreshMod").addEventListener("click",loadModeration);
 async function refreshLiveServer(){const btn=$("refreshServer");btn.disabled=true;btn.textContent="Loading…";$("liveServerStatus").textContent="Fetching your Discord server…";try{renderLiveServer(await api("/api/server"))}catch(e){$("liveServerStatus").textContent=e.message}finally{btn.disabled=false;btn.textContent="↻ Refresh"}}
 async function init(){
- try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";currentRole=role;installBlueprintLibrary();installManagement();installPageNavigation();if(["owner","founder","cofounder"].includes(role)){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(["owner","founder","cofounder","admin","mod"].includes(role)){$("moderation").classList.remove("hidden");$("modNav").classList.remove("hidden");loadModeration()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("liveNav").classList.add("hidden");$("denied").classList.add("hidden");}
+ try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";currentRole=role;installBlueprintLibrary();installManagement();installBotCentre();installPageNavigation();if(["owner","founder","cofounder"].includes(role)){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(["owner","founder","cofounder","admin","mod"].includes(role)){$("moderation").classList.remove("hidden");$("modNav").classList.remove("hidden");loadModeration()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("liveNav").classList.add("hidden");$("denied").classList.add("hidden");}
  if(!authorised){$("denied").classList.remove("hidden");return}
  const s=await api("/api/status");$("botStatus").textContent=s.online?"ONLINE":"OFFLINE";$("members").textContent=Number(s.memberCount||0).toLocaleString();$("channels").textContent=s.channels;$("roles").textContent=s.roles;await refreshLiveServer();
  }catch(e){$("landing").classList.remove("hidden");if(e.message!=="Failed to fetch")$("loginError").textContent=e.message}
@@ -180,4 +180,15 @@ function installPageNavigation(){
  }
  links.forEach(a=>a.addEventListener("click",e=>{e.preventDefault();show(a)}));
  show(links.find(a=>a.hash==="#overview"));
+}
+
+function installBotCentre(){
+ if(!["owner","founder","cofounder","admin"].includes(currentRole))return;
+ const root=document.querySelector(".workspace"),side=document.querySelector(".side-bottom");
+ const panel=make("section","panel");panel.id="botCentre";
+ panel.append(make("h2","","Bot Control Centre"),make("p","","Live connection status for your six independently hosted CW bots."));
+ const nav=make("a","side-link","Bot Control Centre");nav.href="#botCentre";side.before(nav);root.querySelector("footer").before(panel);
+ const grid=make("div","template-grid"),status=make("p","","Loading bot connections…"),refresh=make("button","btn btn-primary","Refresh status");panel.append(refresh,status,grid);
+ async function load(){try{const bots=await api("/api/bots");grid.replaceChildren();for(const b of bots){const card=make("div","builder-section");card.append(make("h3","",b.name.charAt(0).toUpperCase()+b.name.slice(1)+" Bot"),make("strong","",b.online?"Online":b.configured?"Awaiting heartbeat":"Not configured"),make("p","",b.tag||"No bot identity reported"),make("small","",b.lastSeen?"Last seen: "+new Date(b.lastSeen).toLocaleString():"No heartbeat received"));grid.append(card)}status.textContent="Status refreshed."}catch(e){status.textContent=e.message}}
+ refresh.onclick=load;load();setInterval(()=>{if(!document.hidden&&panel.style.display!=="none")load()},60000);
 }
