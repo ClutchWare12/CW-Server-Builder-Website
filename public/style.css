@@ -950,3 +950,15 @@ footer{border-color:#ffffff20;color:#8d93aa}
 @media(min-width:1700px){.studio-live-layout #builder .builder-main{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}.studio-live-layout #builder .template-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:1050px){.studio-live-layout{grid-template-columns:1fr}.studio-live-layout #live-server .live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.studio-live-layout #live-server .live-grid{grid-template-columns:1fr}}
+
+/* CW live wallpaper — CSS only, no external animation assets */
+body{isolation:isolate;background:#030813}
+body:before{background:radial-gradient(ellipse at 50% 110%,#07366b 0%,transparent 55%),linear-gradient(125deg,#02050c,#07162b 55%,#02050c);pointer-events:none}
+.ambient{overflow:hidden;background:none}
+.ambient:before,.ambient:after{content:"";position:absolute;inset:-35%;pointer-events:none}
+.ambient:before{background:radial-gradient(ellipse at 20% 35%,#008cff55,transparent 27%),radial-gradient(ellipse at 75% 65%,#005eff55,transparent 30%),repeating-linear-gradient(125deg,transparent 0 12%,#168dff12 14%,transparent 18%);animation:cwEnergy 22s ease-in-out infinite alternate;will-change:transform}
+.ambient:after{background-image:radial-gradient(circle,#74caff88 1px,transparent 2px),radial-gradient(circle,#168dff66 1px,transparent 2px);background-size:137px 173px,211px 191px;background-position:20px 30px,80px 90px;animation:cwStars 55s linear infinite;opacity:.65;will-change:transform}
+@keyframes cwEnergy{from{transform:translate3d(-7%,-4%,0) rotate(-9deg)}to{transform:translate3d(7%,4%,0) rotate(9deg)}}
+@keyframes cwStars{from{transform:translate3d(0,0,0)}to{transform:translate3d(137px,-173px,0)}}
+#builder.builder-panel{background:linear-gradient(145deg,#08182bbd,#040b17c9)}
+@media(prefers-reduced-motion:reduce){.ambient:before,.ambient:after{animation:none;will-change:auto}}
