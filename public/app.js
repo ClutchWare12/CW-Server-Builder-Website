@@ -86,7 +86,7 @@ $("modForm").addEventListener("submit",async e=>{
 $("refreshMod").addEventListener("click",loadModeration);
 async function refreshLiveServer(){const btn=$("refreshServer");btn.disabled=true;btn.textContent="Loading…";$("liveServerStatus").textContent="Fetching your Discord server…";try{renderLiveServer(await api("/api/server"))}catch(e){$("liveServerStatus").textContent=e.message}finally{btn.disabled=false;btn.textContent="↻ Refresh"}}
 async function init(){
- try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";currentRole=role;installBlueprintLibrary();installManagement();if(["owner","founder","cofounder"].includes(role)){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(["owner","founder","cofounder","admin","mod"].includes(role)){$("moderation").classList.remove("hidden");$("modNav").classList.remove("hidden");loadModeration()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("liveNav").classList.add("hidden");$("denied").classList.add("hidden");}
+ try{const me=await api("/api/me");csrfToken=me.csrfToken||"";$("landing").classList.add("hidden");$("logout").classList.remove("hidden");$("dashboard").classList.remove("hidden");$("guildPill").textContent=me.guild?.name||"Discord server";authorised=!!me.authorised;const role=me.user?.role||"mod";currentRole=role;installBlueprintLibrary();installManagement();installPageNavigation();if(["owner","founder","cofounder"].includes(role)){$("licenseCentre").classList.remove("hidden");$("licenseNav").classList.remove("hidden");loadLicences()}if(["owner","founder","cofounder","admin","mod"].includes(role)){$("moderation").classList.remove("hidden");$("modNav").classList.remove("hidden");loadModeration()}if(role==="mod"){$("builder").classList.add("hidden");$("live-server").classList.add("hidden");$("liveNav").classList.add("hidden");$("denied").classList.add("hidden");}
  if(!authorised){$("denied").classList.remove("hidden");return}
  const s=await api("/api/status");$("botStatus").textContent=s.online?"ONLINE":"OFFLINE";$("members").textContent=Number(s.memberCount||0).toLocaleString();$("channels").textContent=s.channels;$("roles").textContent=s.roles;await refreshLiveServer();
  }catch(e){$("landing").classList.remove("hidden");if(e.message!=="Failed to fetch")$("loginError").textContent=e.message}
@@ -166,4 +166,18 @@ function installManagement(){
  button(ro,"Refresh roles",refresh);button(ro,"Apply role changes",async()=>{if(!confirm("Apply changes to this Discord role?"))return;await api("/api/manage/edit",{method:"POST",body:JSON.stringify({kind:"role",id:rs.value,name:rn.value,color:rc.value})});await refresh();await refreshLiveServer();alert("Role updated.")});
  button(an,"Refresh destinations",refresh);button(an,"Send announcement",async()=>{if(!confirm("Send this announcement to the selected channel?"))return;await api("/api/manage/announcement",{method:"POST",body:JSON.stringify({id:as.value,title:at.value,description:ad.value})});alert("Announcement sent.")});
  button(bk,"Download server snapshot",async()=>{const data=await api("/api/manage/snapshot"),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"})),a=make("a");a.href=url;a.download="cw-server-"+Date.now()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+}
+
+function installPageNavigation(){
+ const workspace=document.querySelector(".workspace"),links=[...document.querySelectorAll(".sidebar a.side-link")];
+ const pages=[...workspace.children].filter(e=>e.matches("section,.studio-live-layout"));
+ const overview=pages.filter(e=>e.id==="overview"||e.classList.contains("stats-grid"));
+ function show(link){
+  const target=document.getElementById(link.hash.slice(1));if(!target||target.classList.contains("hidden")||link.classList.contains("hidden"))return;
+  const page=target.closest(".studio-live-layout")||target;
+  pages.forEach(e=>{e.style.display=(page.id==="overview"?overview.includes(e):e===page)?"":"none"});
+  links.forEach(a=>a.classList.toggle("active",a===link));window.scrollTo(0,0);
+ }
+ links.forEach(a=>a.addEventListener("click",e=>{e.preventDefault();show(a)}));
+ show(links.find(a=>a.hash==="#overview"));
 }
